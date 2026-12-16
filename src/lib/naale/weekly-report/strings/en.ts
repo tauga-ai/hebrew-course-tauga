@@ -53,6 +53,14 @@ export const en: Strings = {
     title: p => `Weekly Usage Report: ${p.range}`,
     footer: p => `Naale App — Weekly Usage Report (${p.range})`,
     page: p => `Page ${p.n} of ${p.of}`,
+    email: {
+      body: p => `Attached is the Naale App weekly usage report for ${p.range} (Israel time): one PDF in English and one in Hebrew.`,
+      headline: {
+        send: "This week's Naale usage report did not go out.",
+        preflight: "The 19:00 check of this week's Naale usage report failed, so the 20:00 send may not happen. Please look into it before 20:00.",
+      },
+      alertSubject: { send: 'Naale weekly report did not go out', preflight: 'Naale weekly report: 19:00 check failed' },
+    },
     bottomLine: 'Bottom Line',
     overview: 'Overview by Group (This Week & Language Split)',
     overviewNote: 'Active = answered at least 1 question (multiple choice, open, debate, or role-play). "Log / Wk" = logged-in students / active this week per translation language.',

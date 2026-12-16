@@ -68,6 +68,12 @@ export interface Labels {
   title: (p: { range: string }) => string
   footer: (p: { range: string }) => string // printed in the PDF footer by the PDF renderer
   page: (p: { n: string; of: string }) => string
+  /** Email texts (report email and alerts). A Hebrew text left empty is simply omitted from the email. */
+  email: {
+    body: (p: { range: string }) => string
+    headline: { send: string; preflight: string }
+    alertSubject: { send: string; preflight: string }
+  }
   bottomLine: string
   overview: string
   overviewNote: string
