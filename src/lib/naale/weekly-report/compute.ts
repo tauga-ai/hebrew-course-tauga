@@ -5,6 +5,7 @@ import type { CollectedData, AnswerRow, SessionRow } from './collect'
 /** Pure: turns the collected rows into every number in the weekly report (weekly-report R6, R9-R11, R13-R16, R18, R28). No database, no clock but `now`. */
 
 export type Lang = 'ru' | 'ar'
+export type Weekday = 'Sun' | 'Mon' | 'Tue' | 'Wed' | 'Thu' | 'Fri' | 'Sat'
 
 /** The same numbers for any subset of students: a group, a language, a group x language, or everyone. */
 export interface Summary {
@@ -16,6 +17,9 @@ export interface Summary {
   answersPrior: number
   answersAll: number
   lastAnswer: string | null // Israel date YYYY-MM-DD
+  firstAnswer: string | null
+  weekdayCounts: Record<Weekday, number> // all-time answers by Israel weekday
+  daypartCounts: Record<Daypart, number> // all-time answers by Israel time of day
   mcqAll: number
   mcqCorrectAll: number
   mcqAccuracy: number | null
@@ -28,6 +32,7 @@ export interface Summary {
   medianSessionMin: number | null
   medianAnswersPerAnswering: number | null
   topics: { topic: string; count: number; share: number }[] // top 5, all time, share of answersAll
+  topicsOther: number // answers in topics beyond the top 5
 }
 
 export interface WeekPoint { weekStart: string; active: number; answers: number; current: boolean }
@@ -47,8 +52,9 @@ export type Daypart = 'night' | 'morning' | 'afternoon' | 'evening' | 'late'
 
 export interface Facts {
   neverLoggedIn: GroupId[]
-  silent: GroupId[]
-  topGroup: GroupId | null
+  silent: GroupId[] // had answers before, none this week (the template's "used previously")
+  topGroup: GroupId | null // most answers this week
+  leaderAllTime: GroupId | null // most answers ever
   concentration: { group: GroupId; share: number } | null
   peakWeekday: string | null // 'Sun'..'Sat', Israel time, this week's answers
   peakDaypart: Daypart | null
@@ -110,6 +116,14 @@ function summarize(ids: ReadonlySet<string>, answers: AnswerRow[], sessions: Ses
     .filter(m => m > 0 && m < 60)
   const med = median(minutes)
   const lastAt = aa.reduce<string | null>((m, a) => (m === null || a.answered_at > m ? a.answered_at : m), null)
+  const firstAt = aa.reduce<string | null>((m, a) => (m === null || a.answered_at < m ? a.answered_at : m), null)
+  const weekdayCounts = Object.fromEntries(WEEKDAY_ORDER.map(d => [d, 0])) as Record<Weekday, number>
+  const daypartCounts = Object.fromEntries(DAYPARTS.map(d => [d, 0])) as Record<Daypart, number>
+  for (const a of aa) {
+    const at = new Date(a.answered_at)
+    weekdayCounts[WEEKDAY.format(at) as Weekday]++
+    daypartCounts[daypart(israelHour(at))]++
+  }
   const completedAll = ss.filter(s => s.completed).length
 
   return {
@@ -121,6 +135,9 @@ function summarize(ids: ReadonlySet<string>, answers: AnswerRow[], sessions: Ses
     answersPrior: priorW.length,
     answersAll: aa.length,
     lastAnswer: lastAt ? israelDate(lastAt) : null,
+    firstAnswer: firstAt ? israelDate(firstAt) : null,
+    weekdayCounts,
+    daypartCounts,
     mcqAll: mcq.length,
     mcqCorrectAll,
     mcqAccuracy: ratio(mcqCorrectAll, mcq.length),
@@ -133,11 +150,12 @@ function summarize(ids: ReadonlySet<string>, answers: AnswerRow[], sessions: Ses
     medianSessionMin: med === null ? null : Math.round(med * 10) / 10,
     medianAnswersPerAnswering: median([...per.values()]),
     topics,
+    topicsOther: aa.length - topics.reduce((t, x) => t + x.count, 0),
   }
 }
 
 const WEEKDAY = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Jerusalem', weekday: 'short' })
-const WEEKDAY_ORDER = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const WEEKDAY_ORDER: Weekday[] = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const DAYPARTS: Daypart[] = ['night', 'morning', 'afternoon', 'evening', 'late']
 const daypart = (h: number): Daypart => (h < 8 ? 'night' : h < 14 ? 'morning' : h < 17 ? 'afternoon' : h < 21 ? 'evening' : 'late')
 
@@ -212,8 +230,9 @@ export function computeReport(data: CollectedData, now: Date): ReportData {
   }
   const facts: Facts = {
     neverLoggedIn: groups.filter(g => g.roster > 0 && g.all.loggedIn === 0).map(g => g.id),
-    silent: groups.filter(g => g.quiet).map(g => g.id),
+    silent: groups.filter(g => g.all.answersAll > 0 && g.all.activeThis === 0).map(g => g.id),
     topGroup: top?.id ?? null,
+    leaderAllTime: groups.reduce<GroupReport | null>((m, g) => (g.all.answersAll > (m?.all.answersAll ?? 0) ? g : m), null)?.id ?? null,
     concentration,
     peakWeekday: peak(thisAnswers.map(a => WEEKDAY.format(new Date(a.answered_at))), WEEKDAY_ORDER),
     peakDaypart: peak(thisAnswers.map(a => daypart(israelHour(new Date(a.answered_at)))), DAYPARTS),

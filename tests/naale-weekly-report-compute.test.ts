@@ -186,7 +186,7 @@ test('no groups at all (empty data): empty arrays, totals 0, verify returns []',
   assert.deepEqual(d.groups, [])
   assert.equal(d.rosterTotal, 0)
   assert.equal(d.all.loggedIn, 0)
-  assert.deepEqual(d.facts, { neverLoggedIn: [], silent: [], topGroup: null, concentration: null, peakWeekday: null, peakDaypart: null })
+  assert.deepEqual(d.facts, { neverLoggedIn: [], silent: [], topGroup: null, leaderAllTime: null, concentration: null, peakWeekday: null, peakDaypart: null })
   assertFinite(d)
   assert.deepEqual(verify(d), [])
 })
@@ -269,4 +269,36 @@ test('output holds no student ids, names or emails (aggregates only)', () => {
   const json = JSON.stringify(computeReport(fixture(), NOW))
   assert.ok(!/@x\.com/.test(json))
   assert.ok(!/"s[123]"/.test(json))
+})
+
+test('summary carries first answer date and weekday / daypart counts (all time, Israel time)', () => {
+  const g = group(computeReport(fixture(), NOW), 'g7').all
+  assert.equal(g.firstAnswer, '2026-12-05')
+  assert.equal(g.weekdayCounts.Sat, 3) // 5 Dec and 12 Dec 2026 are Saturdays
+  assert.equal(g.weekdayCounts.Sun, 0)
+  assert.equal(g.daypartCounts.morning, 3) // 09:00Z and 08:05Z are 11:00 / 10:05 Israel
+  assert.equal(computeReport(fixture({ answers: [] }), NOW).all.firstAnswer, null)
+})
+
+test('topicsOther counts answers beyond the top 5 topics', () => {
+  const answers: AnswerRow[] = []
+  const add = (topic: string, n: number) => { for (let i = 0; i < n; i++) answers.push({ student_id: 's1', answered_at: '2026-12-12T08:00:00Z', topic, is_correct: true, kind: 'mcq' }) }
+  add('A', 5); add('B', 4); add('C', 3); add('D', 2); add('E', 2); add('F', 1); add('G', 1)
+  const a = computeReport(fixture({ answers }), NOW).all
+  assert.equal(a.topics.length, 5)
+  assert.equal(a.topicsOther, 2)
+  assert.equal(computeReport(fixture({ answers: [] }), NOW).all.topicsOther, 0)
+})
+
+test('facts.leaderAllTime is the group with the most answers ever, null when none', () => {
+  assert.equal(computeReport(fixture(), NOW).facts.leaderAllTime, 'g7')
+  assert.equal(computeReport(fixture({ answers: [] }), NOW).facts.leaderAllTime, null)
+})
+
+test('facts.silent: had answers before, none this week; a group that never answered is quiet but not silent', () => {
+  const data = fixture()
+  data.students.push({ id: 's4', email: 'e@x.com', grade: 'י', translationLang: 'ru', createdAt: '2026-11-04T00:00:00Z' }) // g10_neither, never answers
+  const d = computeReport(data, NOW)
+  assert.deepEqual(d.facts.silent, ['g11'])
+  assert.equal(group(d, 'g10_neither').quiet, true)
 })
