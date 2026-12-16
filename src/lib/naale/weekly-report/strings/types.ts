@@ -21,6 +21,7 @@ export interface Strings {
   topicOther: string // for a topic with no entry and non-Latin text
   badge: { active: string; quiet: string }
   num: (n: number) => string
+  L: Labels
   plural: (noun: Noun, n: number) => string // "1 student" / "5 students"
   s: {
     subtitle: (p: { asOf: string; thisRange: string; priorRange: string }) => string
@@ -58,5 +59,44 @@ export interface Strings {
       definitions: string
       groups: string
     }
+  }
+}
+
+/** Layout labels: headings, column names, KPI names, captions (weekly-report R12-R18). Added by the English layout ticket. */
+export interface Labels {
+  eyebrow: string
+  title: (p: { range: string }) => string
+  footer: (p: { range: string }) => string // printed in the PDF footer by the PDF renderer
+  page: (p: { n: string; of: string }) => string
+  bottomLine: string
+  overview: string
+  overviewNote: string
+  languageTitle: string
+  depthTitle: string
+  notesTitle: string
+  allGroups: string
+  dash: string // shown where there is no date
+  cols: { group: string; roster: string; loggedIn: string; activeThis: string; activePrior: string; answersThis: string; answersAll: string; russian: string; arabic: string; lastAnswer: string }
+  lang: { metric: string; ru: string; ar: string; all: string; loggedIn: string; answered: string; activeThis: (p: { range: string }) => string; answersThis: string; answersAll: string; mcq: string }
+  depth: { zero: string; low: string; mid: string; high: string; mostByOne: string; mcq: string; sessions: string }
+  group: {
+    title: (p: { name: string; range: string }) => string
+    subtitle: (p: { rosterStudents: string; asOf: string }) => string
+    kpi: { onRoster: string; loggedIn: string; activeThis: string; answersThis: string; answersAll: string; lastAnswer: string }
+    kpiSub: { students: (n: number) => string; ofRoster: (pct: string) => string; priorWeek: (n: string) => string; since: (date: string) => string }
+    chartTitle: string
+    chartCaption: string
+    langTitle: (p: { name: string }) => string
+    langRow: { ru: string; ar: string }
+    langCols: { language: string; loggedIn: string; activeThis: string; answersThis: string; share: string }
+    langTotal: (p: { name: string }) => string
+    practiceTitle: string
+    topicCols: { topic: string; answers: string; share: string }
+    otherTopics: string
+    keyCols: { figure: string; all: string }
+    key: { sessions: string; completed: string; median: string; medianAnswers: string; mcq: string }
+    minutes: (n: string) => string
+    completedNote: string
+    standsOut: string
   }
 }
