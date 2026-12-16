@@ -68,7 +68,10 @@ test('every service-role API route derives identity from an auth helper', () => 
       content.includes('requireNaaleStaff') ||
       // requireNaaleAdmin() checks naale_admins directly — a real identity
       // check, not an exemption, same relationship as requireNaaleStaff().
-      content.includes('requireNaaleAdmin')
+      content.includes('requireNaaleAdmin') ||
+      // requireCronSecret() checks the Vercel Cron bearer secret (constant time, refuses when unset): a real
+      // credential check for the one route called by Vercel rather than by a signed-in person.
+      content.includes('requireCronSecret')
 
     if (!hasAuthHelper && !PUBLIC_ROUTES.has(relPath)) {
       violations.push(relPath)
