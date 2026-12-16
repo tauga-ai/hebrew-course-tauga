@@ -4,7 +4,7 @@ import { computeReport } from '@/lib/naale/weekly-report/compute'
 import type { CollectedData } from '@/lib/naale/weekly-report/collect'
 import { renderReport } from '@/lib/naale/weekly-report/layout/render'
 import { en } from '@/lib/naale/weekly-report/strings/en'
-import { he } from '@/lib/naale/weekly-report/strings/he'
+import { emptyStrings } from './helpers/empty-strings'
 import { NOW, baseFixture, student, answer, manyAnswers } from './helpers/weekly-report-fixture'
 
 const html = (data: CollectedData, s = en) => renderReport(computeReport(data, NOW), s)
@@ -181,7 +181,7 @@ test('a topic named <script> is escaped everywhere it is printed', () => {
 })
 
 test('the empty Hebrew table renders without throwing and sets dir="rtl" lang="he"', () => {
-  const h = html(baseFixture(), he)
+  const h = html(baseFixture(), emptyStrings(en, { lang: 'he', dir: 'rtl' }))
   assert.match(h, /^<!doctype html><html lang="he" dir="rtl">/)
 })
 

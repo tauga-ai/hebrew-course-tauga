@@ -19,6 +19,7 @@ export interface Strings {
   translation: Record<Lang, string> // "Russian-translation"
   topics: Record<string, string> // raw database topic -> display name
   topicOther: string // for a topic with no entry and non-Latin text
+  topicPassthrough: boolean // true when database topics are already in this language (Hebrew): unknown ones are shown as they are
   badge: { active: string; quiet: string }
   num: (n: number) => string
   L: Labels

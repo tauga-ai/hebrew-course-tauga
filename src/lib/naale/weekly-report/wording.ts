@@ -13,7 +13,8 @@ export const pct = (s: Strings, n: number, d: number): string => (d > 0 ? `${Mat
 export const plural = (s: Strings, noun: Noun, n: number): string => s.plural(noun, n)
 /** "2026-09-15" -> "15 Sep", from the table's month names (Intl says "Sept"). */
 export const dateShort = (s: Strings, iso: string): string => `${Number(iso.slice(8))} ${s.months[Number(iso.slice(5, 7)) - 1]}`
-export const topicLabel = (s: Strings, raw: string): string => s.topics[raw] ?? (/^[\x00-\x7F]*$/.test(raw) ? raw : s.topicOther)
+export const topicLabel = (s: Strings, raw: string): string =>
+  s.topics[raw] ?? (s.topicPassthrough || /^[\x00-\x7F]*$/.test(raw) ? raw : s.topicOther)
 
 /** Same numbers as the old script (usage-stats.ts / make_group_pdf.py). */
 export const THRESHOLDS = { concentration: 0.4, peak: 0.5, minAnswers: 20, minMcq: 20, maxStandsOut: 5 } as const

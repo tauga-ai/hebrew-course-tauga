@@ -46,6 +46,7 @@ export const en: Strings = {
     'הבנת הנשמע': 'Listening comprehension',
   },
   topicOther: 'Other',
+  topicPassthrough: false,
   badge: { active: 'Active this week', quiet: 'Quiet' },
   num,
   L: {

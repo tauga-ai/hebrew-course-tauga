@@ -4,7 +4,9 @@ import { computeReport } from '@/lib/naale/weekly-report/compute'
 import type { CollectedData } from '@/lib/naale/weekly-report/collect'
 import { en } from '@/lib/naale/weekly-report/strings/en'
 import { he } from '@/lib/naale/weekly-report/strings/he'
+import { emptyStrings } from './helpers/empty-strings'
 import type { Strings } from '@/lib/naale/weekly-report/strings/types'
+import { hebrewList, EMAIL_HE_DRAFT } from '@/lib/naale/weekly-report/strings/he'
 import { esc, pct, plural, dateShort, topicLabel, bottomLine, subtitle, rangeText, statusLine, standsOut, notes, buildWording } from '@/lib/naale/weekly-report/wording'
 import { NOW, baseFixture, student, answer, manyAnswers } from './helpers/weekly-report-fixture'
 
@@ -52,6 +54,11 @@ function shape(v: unknown, path = ''): string[] {
   if (v && typeof v === 'object') return Object.entries(v).flatMap(([k, x]) => shape(x, `${path}.${k}`))
   return [`${path}:${typeof v}`]
 }
+test('topicLabel: with passthrough an unknown Hebrew topic is shown as it is; without it, "Other"', () => {
+  assert.equal(topicLabel({ ...en, topicPassthrough: true }, 'נושא חדש'), 'נושא חדש') // "a new topic"
+  assert.equal(topicLabel(en, 'נושא חדש'), 'Other')
+})
+
 test('the Hebrew table has exactly the same keys as English', () => {
   const skip = (p: string) => !p.startsWith('.topics.') // topics is a free-form map: its keys are data, not structure
   assert.deepEqual(shape(he).filter(skip).filter(p => !/\.lang|\.dir/.test(p)), shape(en).filter(skip).filter(p => !/\.lang|\.dir/.test(p)))
@@ -266,8 +273,58 @@ test('a new language is a table only: an invented table drives every function wi
   for (const t of [...w.bottomLine, ...w.notes, w.subtitle, ...Object.values(w.groups).flatMap(g => [g.text, ...g.standsOut])]) assert.match(t, /^«.*»$/, t)
 })
 
-test('the empty Hebrew table runs through the whole engine without throwing', () => {
-  const w = buildWording(report(baseFixture()), he)
+test('an empty table (a language not written yet) runs through the whole engine without throwing', () => {
+  const w = buildWording(report(baseFixture()), emptyStrings(en, { lang: 'he', dir: 'rtl' }))
   assert.equal(w.bottomLine.length, 5)
   assert.ok(strings({ b: w.bottomLine, n: w.notes, s: w.subtitle, g: Object.values(w.groups).map(g => ({ t: g!.text, l: g!.badgeLabel, s: g!.standsOut })) }).every(t => t === ''))
+})
+
+// ---------------------------------------------------------------- Hebrew table (draft wording, Noam approves)
+
+test('he plural: exactly 1 is singular, 0 and 2+ are plural, always with digits', () => {
+  assert.equal(he.plural('student', 1), '1 תלמיד') // "1 student"
+  assert.equal(he.plural('student', 2), '2 תלמידים') // "2 students"
+  assert.equal(he.plural('answer', 1), '1 תשובה') // "1 answer"
+  assert.equal(he.plural('answer', 0), '0 תשובות') // "0 answers"
+  assert.equal(he.plural('activeStudent', 5), '5 תלמידים פעילים') // "5 active students"
+  assert.equal(he.plural('answer', 1200), '1,200 תשובות') // same digits as English
+})
+
+test('he list: "ו" before a Hebrew word, "ו-" before a digit or Latin letter, commas between the rest', () => {
+  assert.equal(hebrewList(['כיתה ז׳']), 'כיתה ז׳') // "Grade 7"
+  assert.equal(hebrewList(['כיתה ז׳', 'כיתה ח׳']), 'כיתה ז׳ וכיתה ח׳') // "Grade 7 and Grade 8"
+  assert.equal(hebrewList(['כיתה ז׳', 'כיתה ח׳', 'כיתה ט׳']), 'כיתה ז׳, כיתה ח׳ וכיתה ט׳')
+  assert.equal(hebrewList(['כיתה ז׳', 'AI']), 'כיתה ז׳ ו-AI')
+  assert.equal(hebrewList(['כיתה ז׳', '5 תלמידים']), 'כיתה ז׳ ו-5 תלמידים')
+})
+
+test('he dates come from our month table with the same day numbers; weekdays read "ימי ראשון" ("Sundays")', () => {
+  assert.equal(dateShort(he, '2026-12-03'), '3 דצמ׳')
+  assert.equal(dateShort(he, '2026-09-15'), '15 ספט׳')
+  assert.equal(he.weekdays.Sun.plural, 'ימי ראשון')
+  assert.equal(he.months.length, 12)
+})
+
+test('every static Hebrew text is written: non-empty and Hebrew (except the language code, direction and dash)', () => {
+  const missing: string[] = []
+  const walk = (v: unknown, path: string) => {
+    // lang, dir, the dash and the digit-only depth headers have no letters; L.email is switched off until Noam approves it (tested below)
+    const exempt = ['lang', 'dir', 'L.dash', 'L.depth.low', 'L.depth.mid', 'L.depth.high']
+    if (typeof v === 'string') { if (!/[\u0590-\u05FF]/.test(v) && !exempt.includes(path) && !path.startsWith('L.email')) missing.push(path) }
+    else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`))
+    else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, path ? `${path}.${k}` : k)
+  }
+  walk(he, '')
+  assert.deepEqual(missing, [])
+})
+
+test('the Hebrew kind labels the engine falls back to are translated; the nine known topics map to themselves', () => {
+  for (const k of ['mcq', 'open', 'Debate', 'Role-play']) assert.match(topicLabel(he, k), /[֐-׿]/)
+  for (const raw of Object.keys(en.topics)) assert.equal(topicLabel(he, raw), raw)
+  assert.equal(he.topicPassthrough, true)
+})
+
+test('the Hebrew email and alert drafts (switched off) are written, in Hebrew, with the range in the body', () => {
+  assert.match(EMAIL_HE_DRAFT.body({ range: '10 דצמ׳ 20:00 – 17 דצמ׳ 20:00' }), /[\u0590-\u05FF].*10 דצמ׳ 20:00/)
+  for (const t of [EMAIL_HE_DRAFT.headline.send, EMAIL_HE_DRAFT.headline.preflight, EMAIL_HE_DRAFT.alertSubject.send, EMAIL_HE_DRAFT.alertSubject.preflight]) assert.match(t, /[\u0590-\u05FF]/)
 })
