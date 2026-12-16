@@ -62,3 +62,13 @@ export function chartWeeks(firstAnswerAt: string | null, now: Date): string[] {
   }
   return weeks
 }
+
+/** The scheduled send instant of the Israel day containing `t`: that day at 20:00 Israel time (DST-aware). Every run of a week shares it. */
+export function scheduledEnd(t: Date): Date {
+  const day = israelDate(t)
+  for (const utcHour of [17, 18]) { // 20:00 Israel is 17:00 UTC in summer (UTC+3) and 18:00 UTC in winter (UTC+2)
+    const c = new Date(`${day}T${String(utcHour).padStart(2, '0')}:00:00Z`)
+    if (israelHour(c) === 20 && israelDate(c) === day) return c
+  }
+  throw new Error(`no 20:00 Israel instant found for ${day}`)
+}

@@ -89,7 +89,7 @@ function blocks(texts: { en: string; he: string }): { text: string; html: string
   }
 }
 
-export interface WeeklySendInput { pdfs: { en: Buffer; he: Buffer }; recipients: string[]; report: ReportData }
+export interface WeeklySendInput { pdfs: { en: Buffer; he: Buffer }; recipients: string[]; report: ReportData; subjectPrefix?: string } // prefix: "[TEST] " for admin test sends
 export type WeeklySendResult =
   | { status: 'sent'; recipients: number; ignored: string[]; messageId?: string }
   | { status: 'skipped'; reason: 'no-recipients' }
@@ -125,7 +125,7 @@ export async function sendWeeklyReport(input: WeeklySendInput, deps: EmailDeps =
     const info = await t.mailer.sendMail({
       from: t.from,
       to: valid,
-      subject: reportSubject(d.windows.thisStart, d.asOf),
+      subject: `${input.subjectPrefix ?? ''}${reportSubject(d.windows.thisStart, d.asOf)}`,
       text: body.text,
       html: body.html,
       attachments: [

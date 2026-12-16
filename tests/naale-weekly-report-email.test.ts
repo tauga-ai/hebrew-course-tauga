@@ -176,3 +176,12 @@ test('alert with an empty alert list is loud (console.error) and returns skipped
   assert.equal(sent.length, 0)
   assert.ok(out.some(l => l.includes(ENV.alerts)))
 })
+
+test('subjectPrefix ("[TEST] ") is added to the subject; without it the subject is unchanged', async () => {
+  const a = fakeTransport()
+  await sendWeeklyReport({ ...input, subjectPrefix: '[TEST] ' }, { env, transport: a.transport })
+  assert.equal(a.sent[0].subject, '[TEST] Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)')
+  const b = fakeTransport()
+  await sendWeeklyReport(input, { env, transport: b.transport })
+  assert.equal(b.sent[0].subject, 'Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)')
+})

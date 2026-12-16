@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { reportWindows, inWindow, israelHour, israelDate, sundayWeekStart, chartWeeks } from '@/lib/naale/weekly-report/time'
+import { reportWindows, inWindow, israelHour, israelDate, sundayWeekStart, chartWeeks, scheduledEnd } from '@/lib/naale/weekly-report/time'
 
 test('winter send time: window, prior week, header range and week key', () => {
   const w = reportWindows(new Date('2026-12-17T18:00:00Z')) // Thu 20:00 Israel (UTC+2)
@@ -46,4 +46,25 @@ test('chartWeeks: first answer week through the current week; none when no answe
   assert.equal(weeks.at(-1), '2026-12-13')
   assert.equal(weeks.length, 15)
   assert.deepEqual(chartWeeks(null, new Date('2026-12-17T18:00:00Z')), [])
+})
+
+test('scheduledEnd is that Israel day at 20:00 whatever time the run starts, winter and summer', () => {
+  assert.equal(scheduledEnd(new Date('2026-12-17T17:00:00Z')).toISOString(), '2026-12-17T18:00:00.000Z') // 19:00 pre-flight, UTC+2
+  assert.equal(scheduledEnd(new Date('2026-12-17T18:00:03Z')).toISOString(), '2026-12-17T18:00:00.000Z') // cron fires a few seconds late
+  assert.equal(scheduledEnd(new Date('2026-12-17T19:05:00Z')).toISOString(), '2026-12-17T18:00:00.000Z') // 21:05 catch-up
+  assert.equal(scheduledEnd(new Date('2026-07-02T16:00:00Z')).toISOString(), '2026-07-02T17:00:00.000Z') // summer, UTC+3
+})
+
+test('scheduledEnd across the clock changes (Israel: forward Fri 27 Mar 2026, back Sun 25 Oct 2026)', () => {
+  assert.equal(scheduledEnd(new Date('2026-03-26T17:00:00Z')).toISOString(), '2026-03-26T18:00:00.000Z') // Thu before: UTC+2
+  assert.equal(scheduledEnd(new Date('2026-04-02T16:00:00Z')).toISOString(), '2026-04-02T17:00:00.000Z') // Thu after: UTC+3
+  assert.equal(scheduledEnd(new Date('2026-03-27T12:00:00Z')).toISOString(), '2026-03-27T17:00:00.000Z') // the change day itself
+  assert.equal(scheduledEnd(new Date('2026-10-22T16:00:00Z')).toISOString(), '2026-10-22T17:00:00.000Z') // Thu before the end: UTC+3
+  assert.equal(scheduledEnd(new Date('2026-10-29T17:00:00Z')).toISOString(), '2026-10-29T18:00:00.000Z') // Thu after: UTC+2
+  assert.equal(scheduledEnd(new Date('2026-10-25T12:00:00Z')).toISOString(), '2026-10-25T18:00:00.000Z') // the change day itself
+})
+
+test('the Israel date decides the day: 22:30 Israel is still Thursday, 00:30 Israel is Friday', () => {
+  assert.equal(scheduledEnd(new Date('2026-12-17T20:30:00Z')).toISOString(), '2026-12-17T18:00:00.000Z')
+  assert.equal(scheduledEnd(new Date('2026-12-17T22:30:00Z')).toISOString(), '2026-12-18T18:00:00.000Z')
 })
