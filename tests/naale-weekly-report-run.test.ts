@@ -41,6 +41,7 @@ test('send: every step in order, one email to the whole list, recorded as sent w
   assert.equal(r.status, 'sent')
   assert.deepEqual(h.calls, ['collect', 'compute', 'print', 'send'])
   assert.deepEqual((h.sent[0] as { recipients: string[] }).recipients, ['a@x.com', 'b@x.com'])
+  assert.equal(((h.sent[0] as { pdf: Buffer }).pdf).toString(), '%PDF he') // one PDF, the Hebrew one
   assert.equal(h.alerts.length, 0)
   assert.equal(h.store.rows.length, 1)
   assert.deepEqual([h.store.rows[0].week_key, h.store.rows[0].kind, h.store.rows[0].status, h.store.rows[0].recipients_count], [WEEK, 'send', 'sent', 2])
@@ -199,7 +200,7 @@ test('a database error while claiming is a failed run with one alert, and nothin
 })
 
 test('a PDF with no pages fails the run before anything is sent', async () => {
-  const h = harness({ print: async jobs => ({ pdfs: Object.fromEntries(jobs.map(j => [j.key, Buffer.from('x')])), pages: { en: 0, he: 7 }, timings: { launchMs: 0, renderMs: {}, totalMs: 0 } }) })
+  const h = harness({ print: async jobs => ({ pdfs: Object.fromEntries(jobs.map(j => [j.key, Buffer.from('x')])), pages: { he: 0 }, timings: { launchMs: 0, renderMs: {}, totalMs: 0 } }) })
   const r = await runWeeklyReport({ mode: 'send' }, h.deps)
   assert.deepEqual([r.status, (r as { step?: string }).step], ['failed', 'print'])
   assert.equal(h.sent.length, 0)

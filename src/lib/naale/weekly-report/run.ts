@@ -4,12 +4,11 @@ import { computeReport, verify, type ReportData } from './compute'
 import { ENV, sendAlert, sendWeeklyReport } from './email'
 import { printPdfs, reportPdfJob } from './pdf/render-pdf'
 import { supabaseStore, type RunKind, type RunStore } from './run-store'
-import { en } from './strings/en'
 import { he } from './strings/he'
 import { reportWindows, scheduledEnd } from './time'
 
 /**
- * The whole weekly job (weekly-report R2, R4, R26-R28, R30, R31): claim the run, collect, compute, verify, render both PDFs, send,
+ * The whole weekly job (weekly-report R2, R4, R26-R28, R30, R31): claim the run, collect, compute, verify, render the Hebrew PDF, send,
  * record the outcome, alert on failure. Fails closed: any error or any reconcile failure sends nothing. Never throws for an
  * expected failure; the route turns `failed` into an error response.
  */
@@ -79,8 +78,8 @@ export async function runWeeklyReport(opts: { mode: Mode; testRecipient?: string
     const failures = verify(report)
     if (failures.length) throw new Error(`the numbers do not add up, nothing was sent: ${failures.join('; ')}`)
     step = 'print'
-    const printed = await timed('printMs', () => deps.print([reportPdfJob(report, en), reportPdfJob(report, he)]))
-    if (!printed.pages.en || !printed.pages.he) throw new Error(`a PDF came out with no pages (${JSON.stringify(printed.pages)})`)
+    const printed = await timed('printMs', () => deps.print([reportPdfJob(report, he)]))
+    if (!printed.pages.he) throw new Error(`a PDF came out with no pages (${JSON.stringify(printed.pages)})`)
 
     if (mode === 'preflight') {
       await deps.store.finish(weekKey, kind, { status: 'ok' }, new Date())
@@ -91,7 +90,7 @@ export async function runWeeklyReport(opts: { mode: Mode; testRecipient?: string
     step = 'send'
     const recipients = mode === 'test' ? [opts.testRecipient!] : (deps.env[ENV.recipients] ?? '').split(/[,;\s]+/).filter(Boolean)
     const sent = await timed('sendMs', () => deps.send(
-      { pdfs: { en: printed.pdfs.en, he: printed.pdfs.he }, recipients, report, subjectPrefix: mode === 'test' ? '[TEST] ' : undefined },
+      { pdf: printed.pdfs.he, recipients, report, subjectPrefix: mode === 'test' ? '[TEST] ' : undefined },
       { env: deps.env },
     ))
 
