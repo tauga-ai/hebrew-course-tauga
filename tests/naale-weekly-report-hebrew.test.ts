@@ -98,11 +98,12 @@ test('the Hebrew PDF footer is Hebrew and keeps the page placeholders', () => {
   assert.match(f, /עמוד <span class="pageNumber"><\/span> מתוך <span class="totalPages"><\/span>/) // "Page N of M"
 })
 
-test('the Hebrew email and alert texts stay off until they are approved (EMAIL_HEBREW_APPROVED)', async () => {
-  const { EMAIL_HEBREW_APPROVED } = await import('@/lib/naale/weekly-report/strings/he')
-  assert.equal(EMAIL_HEBREW_APPROVED, false)
-  assert.equal(he.L.email.body({ range: 'x' }), '')
-  assert.equal(he.L.email.headline.send, '')
+test('the Hebrew email body is Noam\'s wording (approved 17 Dec), with dates only and full month names', async () => {
+  const { EMAIL_HEBREW_APPROVED, emailDates } = await import('@/lib/naale/weekly-report/strings/he')
+  assert.equal(EMAIL_HEBREW_APPROVED, true)
+  assert.equal(emailDates('2026-12-10', '2026-12-17'), '10 בדצמבר עד 17 בדצמבר') // "10 December to 17 December"
+  assert.equal(emailDates('2026-12-31', '2027-01-07'), '31 בדצמבר עד 7 בינואר')
+  assert.equal(he.L.email.body({ range: '10 בדצמבר עד 17 בדצמבר' }), 'מצורף דוח השימוש השבועי באפליקציית נעלה עבור התאריכים 10 בדצמבר עד 17 בדצמבר.')
 })
 
 test('Log / Wk cells follow the reading direction: Hebrew is an RTL isolate (reads 3 / 20), English stays LTR (reads 20 / 3)', () => {
