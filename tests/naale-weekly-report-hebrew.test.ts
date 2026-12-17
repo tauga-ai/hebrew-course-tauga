@@ -104,3 +104,12 @@ test('the Hebrew email and alert texts stay off until they are approved (EMAIL_H
   assert.equal(he.L.email.body({ range: 'x' }), '')
   assert.equal(he.L.email.headline.send, '')
 })
+
+test('Log / Wk cells follow the reading direction: Hebrew is an RTL isolate (reads 3 / 20), English stays LTR (reads 20 / 3)', () => {
+  const cells = (h: string) => [...h.matchAll(/<bdi dir="(rtl|ltr)">(\d+ \/ \d+)<\/bdi>/g)].map(m => [m[1], m[2]])
+  const heCells = cells(render(baseFixture(), he))
+  const enCells = cells(render(baseFixture(), en))
+  assert.ok(heCells.length > 0 && heCells.every(([dir]) => dir === 'rtl'))
+  assert.ok(enCells.length > 0 && enCells.every(([dir]) => dir === 'ltr'))
+  assert.deepEqual(heCells.map(c => c[1]), enCells.map(c => c[1])) // same numbers, same source order; only the direction differs
+})
