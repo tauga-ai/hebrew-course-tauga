@@ -122,6 +122,16 @@ test('ignored addresses are returned in the result and logged', async t => {
 
 // ---------------------------------------------------------------- alerts
 
+test('alert: with a weekKey it tells you the exact command to send that week by hand; without one it does not', async () => {
+  const a = fakeTransport()
+  await sendAlert({ kind: 'send', detail: 'x', weekKey: '2026-12-17' }, { env, transport: a.transport })
+  assert.ok(a.sent[0].text.includes('npx tsx --env-file=.env.local scripts/send-weekly-report.ts --send 2026-12-17 --yes'))
+  assert.ok(a.sent[0].html.includes('--send 2026-12-17 --yes'))
+  const b = fakeTransport()
+  await sendAlert({ kind: 'send', detail: 'x' }, { env, transport: b.transport })
+  assert.ok(!b.sent[0].text.includes('send-weekly-report.ts'))
+})
+
 test('alert: plain-language first line in text and html, English subject, technical detail below', async () => {
   const { sent, transport } = fakeTransport()
   assert.deepEqual(await sendAlert({ kind: 'send', detail: 'PdfError(timeout): print the report' }, { env, transport }), { status: 'sent' })

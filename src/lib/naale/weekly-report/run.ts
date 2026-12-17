@@ -126,7 +126,7 @@ export async function runWeeklyReport(opts: { mode: Mode; testRecipient?: string
       try { await deps.store.finish(weekKey, kind, { status: 'failed', error }, new Date()) } catch (err) { deps.log(`${tag} could not record the failure: ${messageOf(err)}`) }
     }
     if (mode !== 'test') {
-      await deps.alert({ kind: mode === 'preflight' ? 'preflight' : 'send', detail: `Step: ${step}\nWeek: ${weekKey} (${mode})\n${error}` }, { env: deps.env })
+      await deps.alert({ kind: mode === 'preflight' ? 'preflight' : 'send', detail: `Step: ${step}\nWeek: ${weekKey} (${mode})\n${error}`, weekKey }, { env: deps.env })
     }
     return { status: 'failed', mode, weekKey, step, error, timings }
   }
