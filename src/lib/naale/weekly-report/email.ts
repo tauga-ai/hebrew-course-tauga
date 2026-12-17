@@ -140,7 +140,8 @@ export type AlertResult = { status: 'sent' } | { status: 'skipped' | 'failed'; r
 const DETAIL_MAX = 2000
 
 /** Plain-language first line, technical detail below. Never throws, because an alert must not mask the failure it reports; logs loudly instead. */
-export async function sendAlert(a: { kind: 'send' | 'preflight'; detail: string }, deps: EmailDeps = {}): Promise<AlertResult> {
+/** `weekKey` (the Thursday, as YYYY-MM-DD) adds the one-line command that sends that week by hand. Leave it out when the report already went out. */
+export async function sendAlert(a: { kind: 'send' | 'preflight'; detail: string; weekKey?: string }, deps: EmailDeps = {}): Promise<AlertResult> {
   const env = deps.env ?? process.env
   const { valid } = parseRecipients(env[ENV.alerts])
   if (!valid.length) {
@@ -153,12 +154,14 @@ export async function sendAlert(a: { kind: 'send' | 'preflight'; detail: string 
     const s = deps.strings ?? { en, he }
     const head = blocks({ en: s.en.L.email.headline[a.kind], he: s.he.L.email.headline[a.kind] })
     const detail = redact(a.detail, env).slice(0, DETAIL_MAX)
+    const cmd = a.weekKey && `npx tsx --env-file=.env.local scripts/send-weekly-report.ts --send ${a.weekKey} --yes`
+    const manual = cmd ? `To send it yourself, open the project in a terminal and run this (it works from 20:00 Israel time on ${a.weekKey}). It sends to the same list as the cron and records the week, so it cannot send twice:` : ''
     await t.mailer.sendMail({
       from: t.from,
       to: valid,
       subject: s.en.L.email.alertSubject[a.kind],
-      text: `${head.text}\n\nTechnical details:\n${detail}`,
-      html: `${head.html}<p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#64748b;margin:16px 0 4px">Technical details</p><pre style="font-size:12px;white-space:pre-wrap">${esc(detail)}</pre>`,
+      text: `${head.text}${cmd ? `\n\n${manual}\n${cmd}` : ''}\n\nTechnical details:\n${detail}`,
+      html: `${head.html}${cmd ? `<p style="font-family:Arial,Helvetica,sans-serif;font-size:14px;margin:16px 0 4px">${esc(manual)}</p><pre style="font-size:13px;white-space:pre-wrap">${esc(cmd!)}</pre>` : ''}<p style="font-family:Arial,Helvetica,sans-serif;font-size:12px;color:#64748b;margin:16px 0 4px">Technical details</p><pre style="font-size:12px;white-space:pre-wrap">${esc(detail)}</pre>`,
     })
     return { status: 'sent' }
   } catch (e) {
