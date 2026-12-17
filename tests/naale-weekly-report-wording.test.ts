@@ -259,6 +259,7 @@ test('buildWording: a block only for groups with logins, plus bottom line, notes
   assert.equal(w.bottomLine.length, 5)
   assert.equal(w.notes.length, 4)
   assert.equal(w.range, '10 Dec 20:00 – 17 Dec 20:00')
+  assert.equal(w.titleRange, '10 Dec – 17 Dec')
 })
 
 test('a new language is a table only: an invented table drives every function with no engine change', () => {

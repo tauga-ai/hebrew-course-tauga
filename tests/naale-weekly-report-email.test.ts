@@ -1,7 +1,7 @@
 import { test, type TestContext } from 'node:test'
 import assert from 'node:assert/strict'
 import { computeReport } from '@/lib/naale/weekly-report/compute'
-import { parseRecipients, reportSubject, reportFilenames, sendWeeklyReport, sendAlert, EmailError, ENV, type Mailer } from '@/lib/naale/weekly-report/email'
+import { parseRecipients, reportSubject, reportFilename, sendWeeklyReport, sendAlert, EmailError, ENV, type Mailer } from '@/lib/naale/weekly-report/email'
 import { en } from '@/lib/naale/weekly-report/strings/en'
 import { he } from '@/lib/naale/weekly-report/strings/he'
 import type { Strings } from '@/lib/naale/weekly-report/strings/types'
@@ -9,9 +9,9 @@ import { NOW, baseFixture } from './helpers/weekly-report-fixture'
 
 const SECRET = 'secret-app-password'
 const env = { GMAIL_USER: 'naale@example.com', GMAIL_APP_PASSWORD: SECRET, [ENV.alerts]: 'drei@x.com, noam@x.com' }
-const PDFS = { en: Buffer.from('%PDF-en'), he: Buffer.from('%PDF-he') }
+const PDF = Buffer.from('%PDF-he')
 const report = computeReport(baseFixture(), NOW)
-const input = { pdfs: PDFS, recipients: ['a@x.com', 'b@x.com'], report }
+const input = { pdf: PDF, recipients: ['a@x.com', 'b@x.com'], report }
 
 type Sent = { from: string; to: string[]; subject: string; text: string; html: string; attachments: { filename: string; content: Buffer; contentType: string }[] }
 function fakeTransport(fail?: Error) {
@@ -43,20 +43,17 @@ test('subject: "Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)", and
   assert.equal(reportSubject(new Date('2026-12-28T18:00:00Z'), new Date('2027-01-04T18:00:00Z')), 'Naale App – Weekly Usage Report (28 Dec 2026 – 4 Jan 2027)')
 })
 
-test('filenames: naale-weekly-report-2026-12-17-en.pdf and -he.pdf', () => {
-  assert.deepEqual(reportFilenames('2026-12-17'), { en: 'naale-weekly-report-2026-12-17-en.pdf', he: 'naale-weekly-report-2026-12-17-he.pdf' })
+test('filename: naale-weekly-report-2026-12-17-he.pdf', () => {
+  assert.equal(reportFilename('2026-12-17'), 'naale-weekly-report-2026-12-17-he.pdf')
 })
 
-test('one email, two PDF attachments with the right names, content type and bytes', async () => {
+test('one email, one Hebrew PDF attachment with the right name, content type and bytes', async () => {
   const { sent, transport } = fakeTransport()
   const r = await sendWeeklyReport(input, { env, transport })
   assert.deepEqual(r, { status: 'sent', recipients: 2, ignored: [], messageId: 'id-1' })
   assert.equal(sent.length, 1)
-  assert.deepEqual(sent[0].attachments.map(a => [a.filename, a.contentType]), [
-    ['naale-weekly-report-2026-12-17-en.pdf', 'application/pdf'],
-    ['naale-weekly-report-2026-12-17-he.pdf', 'application/pdf'],
-  ])
-  assert.deepEqual(sent[0].attachments.map(a => a.content), [PDFS.en, PDFS.he])
+  assert.deepEqual(sent[0].attachments.map(a => [a.filename, a.contentType]), [['naale-weekly-report-2026-12-17-he.pdf', 'application/pdf']])
+  assert.deepEqual(sent[0].attachments.map(a => a.content), [PDF])
 })
 
 test('to: carries the whole list; from has the display name; subject, text and html are set', async () => {

@@ -17,9 +17,9 @@ const overviewOf = (h: string) => h.slice(0, h.indexOf('<section class="group"')
 
 // ---------------------------------------------------------------- overview
 
-test('header: eyebrow, title with the exact range, subtitle with the definitions', () => {
+test('header: eyebrow, title with dates only (no times), subtitle with the definitions', () => {
   const h = html(baseFixture())
-  assert.match(text(h), /NAALE APP • AUTOMATED WEEKLY SUMMARY Weekly Usage Report: 10 Dec 20:00 – 17 Dec 20:00 Data as of 17 Dec 2026 20:00 \(Israel time\)\. Real students only; test accounts excluded\. This week = 10 Dec 20:00 – 17 Dec 20:00; Prior week = 3 Dec 20:00 – 10 Dec 20:00\./)
+  assert.match(text(h), /NAALE APP • AUTOMATED WEEKLY SUMMARY Weekly Usage Report: 10 Dec – 17 Dec Data as of 17 Dec 2026 20:00 \(Israel time\)\. Real students only; test accounts excluded\. This week = 10 Dec 20:00 – 17 Dec 20:00; Prior week = 3 Dec 20:00 – 10 Dec 20:00\./)
   assert.match(h, /^<!doctype html><html lang="en" dir="ltr">/)
 })
 
@@ -72,10 +72,10 @@ test('a page for every group with logins and none for the others; the overview c
   assert.ok(h.indexOf('class="ov"') < h.indexOf('<section class="group"'))
 })
 
-test('group page: title with the range, status line with the badge', () => {
+test('group page: title with the dates, status line with the badge', () => {
   const h = html(baseFixture())
   const g7 = between(h, 'id="g-g7"', '</section>')
-  assert.match(text(g7), /Grade 7 — Weekly Detail \(10 Dec 20:00 – 17 Dec 20:00\)/)
+  assert.match(text(g7), /Grade 7 — Weekly Detail \(10 Dec – 17 Dec\)/)
   assert.match(text(g7), /2 students on the roster\. Data as of 17 Dec 2026 \(Israel time\); real students only\./)
   assert.match(g7, /<span class="badge active">Active this week<\/span>/)
   assert.match(between(h, 'id="g-g11"', '</section>'), /<span class="badge quiet">Quiet<\/span>/)

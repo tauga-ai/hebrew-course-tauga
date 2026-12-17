@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { handleTestSend, type TestSendDeps } from '@/lib/naale/weekly-report/admin-test'
 import type { RunResult } from '@/lib/naale/weekly-report/run'
 
-const okResult: RunResult = { status: 'sent', mode: 'test', weekKey: '2026-12-17', recipients: 1, ignored: [], pages: { en: 7, he: 7 }, timings: { totalMs: 1 } }
+const okResult: RunResult = { status: 'sent', mode: 'test', weekKey: '2026-12-17', recipients: 1, ignored: [], pages: { he: 7 }, timings: { totalMs: 1 } }
 
 function deps(over: Partial<TestSendDeps> = {}) {
   const runs: unknown[] = []
@@ -42,7 +42,7 @@ test('admin: runs test mode with the admin\'s own address and returns 200 with s
   const r = await handleTestSend(req(), d)
   assert.equal(r.status, 200)
   assert.deepEqual(runs, [{ mode: 'test', testRecipient: 'admin@x.com' }])
-  assert.deepEqual(await json(r), { ok: true, status: 'sent', sentTo: 'admin@x.com', pages: { en: 7, he: 7 }, ignored: [], timings: { totalMs: 1 } })
+  assert.deepEqual(await json(r), { ok: true, status: 'sent', sentTo: 'admin@x.com', pages: { he: 7 }, ignored: [], timings: { totalMs: 1 } })
 })
 
 test('a body or query naming another address is ignored: the recipient is always the session address', async () => {

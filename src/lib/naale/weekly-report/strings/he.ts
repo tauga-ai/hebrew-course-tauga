@@ -30,7 +30,7 @@ export function hebrewList(xs: string[]): string {
 export const EMAIL_HEBREW_APPROVED = false
 
 export const EMAIL_HE_DRAFT: Strings['L']['email'] = {
-  body: p => `מצורף הדוח השבועי של אפליקציית נעלה לתקופה ${p.range} (שעון ישראל): קובץ PDF אחד באנגלית ואחד בעברית.`, // "Attached is the Naale weekly usage report for … (Israel time): one PDF in English and one in Hebrew."
+  body: p => `מצורף הדוח השבועי של אפליקציית נעלה לתקופה ${p.range} (שעון ישראל): קובץ PDF אחד בעברית.`, // "Attached is the Naale weekly usage report for … (Israel time): one PDF, in Hebrew."
   headline: {
     send: 'הדוח השבועי של נעלה לא נשלח השבוע.', // "This week's Naale report was not sent."
     preflight: 'הבדיקה של 19:00 לדוח השבועי נכשלה, ולכן ייתכן שהשליחה של 20:00 לא תתבצע. יש לטפל בכך לפני 20:00.', // "The 19:00 check failed, so the 20:00 send may not happen. Please deal with it before 20:00."
@@ -176,7 +176,7 @@ export const he: Strings = {
         `<b>פעיל לעומת מחובר:</b> פעיל = ענה על שאלה אחת לפחות (בחירה מרובה, פתוחה, דיבייט או משחק תפקידים). ` +
         `מחובר = פתח את האפליקציה (קיימת לו רשומת תלמיד). חשבונות בדיקה וחשבונות פנימיים אינם נכללים.`,
       groups:
-        `<b>קבוצות:</b> כיתות ז׳, ח׳, ט׳, י״א וי״ב הן קבוצה אחת כל אחת. כיתה י׳ מחולקת לפי שתי הרשימות שקיבלנו (רשימת אפליקציית ה-AI ורשימת נעלה). ` +
+        `<b>קבוצות:</b> כיתות ז׳, ח׳, ט׳, י״א וי״ב הן קבוצה אחת כל אחת. כיתה י׳ מחולקת לפי שתי הרשימות שקיבלנו (נעלה וצברים). ` +
         `"לא ברשימה" = תלמיד בכיתה י׳ שנמצא ברשימת התלמידים אך באף אחת משתי הרשימות; "ללא כיתה" = תלמיד ברשימה שהכיתה שלו ריקה.`,
     },
   },

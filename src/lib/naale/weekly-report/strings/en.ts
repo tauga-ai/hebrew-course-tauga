@@ -55,7 +55,7 @@ export const en: Strings = {
     footer: p => `Naale App — Weekly Usage Report (${p.range})`,
     page: p => `Page ${p.n} of ${p.of}`,
     email: {
-      body: p => `Attached is the Naale App weekly usage report for ${p.range} (Israel time): one PDF in English and one in Hebrew.`,
+      body: p => `Attached is the Naale App weekly usage report for ${p.range} (Israel time): one PDF, in Hebrew.`,
       headline: {
         send: "This week's Naale usage report did not go out.",
         preflight: "The 19:00 check of this week's Naale usage report failed, so the 20:00 send may not happen. Please look into it before 20:00.",
@@ -166,7 +166,7 @@ export const en: Strings = {
         `<b>Active vs. Logged in:</b> Active = answered at least 1 question (multiple choice, open, debate or role-play). ` +
         `Logged in = opened the app (has a student record). Test and internal accounts are excluded.`,
       groups:
-        `<b>Groups:</b> Grades 7, 8, 9, 11 and 12 are one group each. Grade 10 follows the two student lists we were given (AI-app list and Naale list). ` +
+        `<b>Groups:</b> Grades 7, 8, 9, 11 and 12 are one group each. Grade 10 follows the two student lists we were given (Naale and Tzabarim). ` +
         `"Not on either list" = a Grade 10 student on the roster who is on neither list; "No grade set" = a roster student whose grade is blank.`,
     },
   },
