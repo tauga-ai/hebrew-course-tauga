@@ -325,7 +325,7 @@ test('the Hebrew kind labels the engine falls back to are translated; the nine k
   assert.equal(he.topicPassthrough, true)
 })
 
-test('the Hebrew email and alert drafts (switched off) are written, in Hebrew, with the range in the body', () => {
+test('the Hebrew email and alert texts are written, in Hebrew, with the range in the body', () => {
   assert.match(EMAIL_HE_DRAFT.body({ range: '10 דצמ׳ 20:00 – 17 דצמ׳ 20:00' }), /[\u0590-\u05FF].*10 דצמ׳ 20:00/)
   for (const t of [EMAIL_HE_DRAFT.headline.send, EMAIL_HE_DRAFT.headline.preflight, EMAIL_HE_DRAFT.alertSubject.send, EMAIL_HE_DRAFT.alertSubject.preflight]) assert.match(t, /[\u0590-\u05FF]/)
 })
