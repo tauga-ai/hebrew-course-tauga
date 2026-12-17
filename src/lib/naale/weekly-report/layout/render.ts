@@ -39,7 +39,8 @@ ${d.groups.filter(g => g.hasLogins).map(g => groupPage(g, d, s, w)).join('\n')}
 
 function overview(d: ReportData, s: Strings, w: Wording): string {
   const L = s.L
-  const logWk = (x: Summary) => bdi(`${s.num(x.loggedIn)} / ${s.num(x.activeThis)}`)
+  // "logged in / active" follows the header's reading order: in Hebrew the first number sits on the right, so it reads 3 / 20 (Idan, 17 Dec)
+  const logWk = (x: Summary) => `<bdi dir="${s.dir}">${s.num(x.loggedIn)} / ${s.num(x.activeThis)}</bdi>`
 
   const ovRows = d.groups.map(g => tr([
     s.groupName[g.id], s.num(g.roster), s.num(g.all.loggedIn), boldIf(s.num(g.all.activeThis), g.all.activeThis), s.num(g.all.activePrior), boldIf(s.num(g.all.answersThis), g.all.answersThis),
