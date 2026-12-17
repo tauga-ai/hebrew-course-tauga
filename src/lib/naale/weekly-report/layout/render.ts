@@ -30,7 +30,7 @@ const nOfPct = (s: Strings, n: number, of: number) => bdi(`${s.num(n)} (${pct(s,
 
 export function renderReport(d: ReportData, s: Strings, opts: RenderOptions = {}): string {
   const w = buildWording(d, s)
-  return `<!doctype html><html lang="${s.lang}" dir="${s.dir}"><head><meta charset="utf-8"><title>${esc(s.L.title({ range: w.range }))}</title>
+  return `<!doctype html><html lang="${s.lang}" dir="${s.dir}"><head><meta charset="utf-8"><title>${esc(s.L.title({ range: w.titleRange }))}</title>
 <style>${opts.fontCss ?? ''}${PRINT_CSS}</style></head><body>
 ${overview(d, s, w)}
 ${d.groups.filter(g => g.hasLogins).map(g => groupPage(g, d, s, w)).join('\n')}
@@ -39,7 +39,8 @@ ${d.groups.filter(g => g.hasLogins).map(g => groupPage(g, d, s, w)).join('\n')}
 
 function overview(d: ReportData, s: Strings, w: Wording): string {
   const L = s.L
-  const logWk = (x: Summary) => bdi(`${s.num(x.loggedIn)} / ${s.num(x.activeThis)}`)
+  // "logged in / active" follows the header's reading order: in Hebrew the first number sits on the right, so it reads 3 / 20 (Idan, 17 Dec)
+  const logWk = (x: Summary) => `<bdi dir="${s.dir}">${s.num(x.loggedIn)} / ${s.num(x.activeThis)}</bdi>`
 
   const ovRows = d.groups.map(g => tr([
     s.groupName[g.id], s.num(g.roster), s.num(g.all.loggedIn), boldIf(s.num(g.all.activeThis), g.all.activeThis), s.num(g.all.activePrior), boldIf(s.num(g.all.answersThis), g.all.answersThis),
@@ -71,7 +72,7 @@ function overview(d: ReportData, s: Strings, w: Wording): string {
 
   return `<header>
 <div class="eyebrow">${L.eyebrow}</div>
-<h1>${esc(L.title({ range: w.range }))}</h1>
+<h1>${esc(L.title({ range: w.titleRange }))}</h1>
 <p class="sub">${w.subtitle}</p>
 </header>
 <section class="box bottom">
@@ -130,7 +131,7 @@ function groupPage(g: GroupReport, d: ReportData, s: Strings, w: Wording): strin
 
   const chart = weeklyChartSvg(g.weekly, s)
   return `<section class="group" id="g-${g.id}">
-<h1>${esc(L.title({ name, range: w.range }))}</h1>
+<h1>${esc(L.title({ name, range: w.titleRange }))}</h1>
 <p class="sub">${L.subtitle({ rosterStudents: plural(s, 'student', g.roster), asOf: bdi(dateLong(s, israelDate(d.asOf))) })}</p>
 <p class="status"><span class="badge ${st.badge}">${st.badgeLabel}</span> ${st.text}</p>
 <div class="kpis">${kpis}</div>

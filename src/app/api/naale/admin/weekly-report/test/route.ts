@@ -7,7 +7,7 @@ export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
 export const maxDuration = 300
 
-/** Emails the weekly report (both PDFs, real data) to the signed-in Naale admin only. Never marks a week sent, never mails the list. */
+/** Emails the weekly report (the Hebrew PDF, real data) to the signed-in Naale admin only. Never marks a week sent, never mails the list. */
 export async function POST(req: Request) {
   return handleTestSend(req, { requireAdmin: requireNaaleAdmin, run: runWeeklyReport })
 }

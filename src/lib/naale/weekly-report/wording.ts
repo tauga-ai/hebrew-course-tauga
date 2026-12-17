@@ -32,6 +32,10 @@ const daysBetween = (a: string, b: string): number => Math.round((Date.parse(b) 
 
 export const rangeText = (d: ReportData, s: Strings): string => `${when(s, d.windows.thisStart)} – ${when(s, d.asOf)}`
 
+/** Dates only ("10 Dec – 17 Dec"): the titles carry no times; the exact 20:00 end is in the subtitle text (Noam, 17 Dec). */
+export const titleRange = (d: ReportData, s: Strings): string =>
+  `${dateShort(s, israelDate(d.windows.thisStart))} – ${dateShort(s, israelDate(d.asOf))}`
+
 export function subtitle(d: ReportData, s: Strings): string {
   return s.s.subtitle({
     asOf: when(s, d.asOf, true),
@@ -168,6 +172,7 @@ export function notes(d: ReportData, s: Strings): string[] {
 
 export interface Wording {
   range: string
+  titleRange: string
   subtitle: string
   bottomLine: string[]
   /** Only groups with at least one logged-in student get a detail page (R18). */
@@ -178,6 +183,7 @@ export interface Wording {
 export function buildWording(d: ReportData, s: Strings): Wording {
   return {
     range: rangeText(d, s),
+    titleRange: titleRange(d, s),
     subtitle: subtitle(d, s),
     bottomLine: bottomLine(d, s),
     groups: Object.fromEntries(d.groups.filter(g => g.hasLogins).map(g => [g.id, { ...statusLine(g, d, s), standsOut: standsOut(g, d, s) }])),

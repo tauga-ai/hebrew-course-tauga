@@ -9,8 +9,8 @@ export const GROUP_NAME_EN: Record<GroupId, string> = {
   g7: 'Grade 7',
   g8: 'Grade 8',
   g9: 'Grade 9',
-  g10_ai_app: 'Grade 10 – AI-app list',
-  g10_naale: 'Grade 10 – Naale list',
+  g10_ai_app: 'Grade 10 – Tzabarim', // key says "ai_app" from the list file's old label; it is the Tzabarim class (kept so the table needs no migration)
+  g10_naale: 'Grade 10 – Naale',
   g10_neither: 'Grade 10 – not on either list',
   g11: 'Grade 11',
   g12: 'Grade 12',
@@ -21,8 +21,8 @@ export const GROUP_NAME_HE: Record<GroupId, string> = {
   g7: 'כיתה ז׳', // Grade 7
   g8: 'כיתה ח׳',
   g9: 'כיתה ט׳',
-  g10_ai_app: 'כיתה י׳ – רשימת אפליקציית ה-AI', // Grade 10 – AI-app list (draft name, Noam confirms)
-  g10_naale: 'כיתה י׳ – רשימת נעלה', // Grade 10 – Naale list
+  g10_ai_app: 'כיתה י׳ צברים', // Grade 10 Tzabarim (the school's own sheet name)
+  g10_naale: 'כיתה י׳ נעלה', // Grade 10 Naale
   g10_neither: 'כיתה י׳ – לא ברשימה', // Grade 10 – not on either list
   g11: 'כיתה י״א',
   g12: 'כיתה י״ב',

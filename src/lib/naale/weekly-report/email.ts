@@ -74,10 +74,8 @@ export function reportSubject(start: Date, end: Date): string {
   return `Naale App – Weekly Usage Report (${from} – ${dateShort(en, b)} ${b.slice(0, 4)})`
 }
 
-export const reportFilenames = (weekKey: string) => ({
-  en: `naale-weekly-report-${weekKey}-en.pdf`,
-  he: `naale-weekly-report-${weekKey}-he.pdf`,
-})
+/** One PDF, in Hebrew only (Idan and the school, 17 Dec). The English layout is still in the code. */
+export const reportFilename = (weekKey: string) => `naale-weekly-report-${weekKey}-he.pdf`
 
 /** English block, plus a Hebrew block only when the Hebrew text exists (it stays off until Noam approves the words). */
 function blocks(texts: { en: string; he: string }): { text: string; html: string } {
@@ -89,12 +87,12 @@ function blocks(texts: { en: string; he: string }): { text: string; html: string
   }
 }
 
-export interface WeeklySendInput { pdfs: { en: Buffer; he: Buffer }; recipients: string[]; report: ReportData; subjectPrefix?: string } // prefix: "[TEST] " for admin test sends
+export interface WeeklySendInput { pdf: Buffer; recipients: string[]; report: ReportData; subjectPrefix?: string } // prefix: "[TEST] " for admin test sends
 export type WeeklySendResult =
   | { status: 'sent'; recipients: number; ignored: string[]; messageId?: string }
   | { status: 'skipped'; reason: 'no-recipients' }
 
-/** One email, both PDFs attached. An empty list sends nothing (the go-live switch). Anything else that goes wrong throws EmailError. */
+/** One email, the Hebrew PDF attached. An empty list sends nothing (the go-live switch). Anything else that goes wrong throws EmailError. */
 export async function sendWeeklyReport(input: WeeklySendInput, deps: EmailDeps = {}): Promise<WeeklySendResult> {
   const env = deps.env ?? process.env
   const { valid, ignored } = parseRecipients(input.recipients.join(','))
@@ -120,7 +118,6 @@ export async function sendWeeklyReport(input: WeeklySendInput, deps: EmailDeps =
   const s = deps.strings ?? { en, he }
   const d = input.report
   const body = blocks({ en: s.en.L.email.body({ range: rangeText(d, s.en) }), he: s.he.L.email.body({ range: rangeText(d, s.he) }) })
-  const names = reportFilenames(d.windows.weekKey)
   try {
     const info = await t.mailer.sendMail({
       from: t.from,
@@ -128,10 +125,7 @@ export async function sendWeeklyReport(input: WeeklySendInput, deps: EmailDeps =
       subject: `${input.subjectPrefix ?? ''}${reportSubject(d.windows.thisStart, d.asOf)}`,
       text: body.text,
       html: body.html,
-      attachments: [
-        { filename: names.en, content: input.pdfs.en, contentType: 'application/pdf' },
-        { filename: names.he, content: input.pdfs.he, contentType: 'application/pdf' },
-      ],
+      attachments: [{ filename: reportFilename(d.windows.weekKey), content: input.pdf, contentType: 'application/pdf' }],
     })
     return { status: 'sent', recipients: valid.length, ignored, messageId: (info as { messageId?: string } | undefined)?.messageId }
   } catch (e) {
