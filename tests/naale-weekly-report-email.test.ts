@@ -38,9 +38,9 @@ test('parseRecipients: commas, semicolons, spaces, empty entries, case, duplicat
   assert.deepEqual(parseRecipients(''), { valid: [], ignored: [] })
 })
 
-test('subject: "Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)", and across a year change', () => {
-  assert.equal(reportSubject(new Date('2026-12-10T18:00:00Z'), NOW), 'Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)')
-  assert.equal(reportSubject(new Date('2026-12-28T18:00:00Z'), new Date('2027-01-04T18:00:00Z')), 'Naale App – Weekly Usage Report (28 Dec 2026 – 4 Jan 2027)')
+test('subject is Hebrew: "אפליקציית נעלה – דוח שימוש שבועי (10 בדצמבר עד 17 בדצמבר 2026)", and across a year change', () => {
+  assert.equal(reportSubject(new Date('2026-12-10T18:00:00Z'), NOW), 'אפליקציית נעלה – דוח שימוש שבועי (10 בדצמבר עד 17 בדצמבר 2026)')
+  assert.equal(reportSubject(new Date('2026-12-28T18:00:00Z'), new Date('2027-01-04T18:00:00Z')), 'אפליקציית נעלה – דוח שימוש שבועי (28 בדצמבר 2026 עד 4 בינואר 2027)')
 })
 
 test('filename: naale-weekly-report-2026-12-17-he.pdf', () => {
@@ -61,21 +61,25 @@ test('to: carries the whole list; from has the display name; subject, text and h
   await sendWeeklyReport(input, { env, transport })
   assert.deepEqual(sent[0].to, ['a@x.com', 'b@x.com'])
   assert.equal(sent[0].from, '"Naale App" <naale@example.com>')
-  assert.equal(sent[0].subject, 'Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)')
-  assert.match(sent[0].text, /Attached is the Naale App weekly usage report for 10 Dec 20:00 – 17 Dec 20:00 \(Israel time\)/)
-  assert.match(sent[0].html, /<div dir="ltr"/)
+  assert.equal(sent[0].subject, 'אפליקציית נעלה – דוח שימוש שבועי (10 בדצמבר עד 17 בדצמבר 2026)')
+  assert.equal(sent[0].text, 'מצורף דוח השימוש השבועי באפליקציית נעלה עבור התאריכים 10 בדצמבר עד 17 בדצמבר.') // Hebrew only
+  assert.ok(!sent[0].html.includes('dir="ltr"'))
 })
 
-test('body: English only while the Hebrew table is empty; the Hebrew block (rtl) appears once it has text', async () => {
+test('body: Noam\'s Hebrew sentence only (rtl, dates only); English is used only if the Hebrew text is empty', async () => {
   const a = fakeTransport()
   await sendWeeklyReport(input, { env, transport: a.transport })
-  assert.ok(!a.sent[0].html.includes('dir="rtl"'))
-  assert.ok(!/HE-BODY/.test(a.sent[0].text))
+  assert.match(a.sent[0].html, /<div dir="rtl"[^>]*>מצורף דוח השימוש השבועי באפליקציית נעלה עבור התאריכים 10 בדצמבר עד 17 בדצמבר\.<\/div>/)
+  assert.match(a.sent[0].text, /^מצורף דוח השימוש השבועי באפליקציית נעלה עבור התאריכים 10 בדצמבר עד 17 בדצמבר\.$/)
+  const empty = fakeTransport()
+  await sendWeeklyReport(input, { env, transport: empty.transport, strings: { en, he: { ...he, L: { ...he.L, email: { body: () => '', headline: { send: '', preflight: '' }, alertSubject: { send: '', preflight: '' } } } } } })
+  assert.ok(!empty.sent[0].html.includes('dir="rtl"'))
+  assert.match(empty.sent[0].text, /^Attached is the Naale App weekly usage report for 10 Dec 20:00 – 17 Dec 20:00/) // English fallback
   const b = fakeTransport()
   await sendWeeklyReport(input, { env, transport: b.transport, strings: { en, he: filledHe } })
   assert.match(b.sent[0].html, /<div dir="rtl"[^>]*>HE-BODY /)
   assert.match(b.sent[0].text, /HE-BODY /)
-  assert.equal(b.sent[0].subject, 'Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)') // the subject stays English
+  assert.equal(b.sent[0].subject, 'אפליקציית נעלה – דוח שימוש שבועי (10 בדצמבר עד 17 בדצמבר 2026)') // the subject is Hebrew whatever the body strings are
 })
 
 test('empty recipient list sends nothing and says so; Gmail is not needed for that', async t => {
@@ -145,10 +149,14 @@ test('alert: plain-language first line in text and html, English subject, techni
   assert.match(pre.sent[0].text, /^The 19:00 check of this week's Naale usage report failed/)
 })
 
-test('alert: the Hebrew first line is added (rtl) only when the Hebrew table has text; the subject stays English', async () => {
+test('alert: the Hebrew first line (rtl) is added when the Hebrew table has text, and left out when it is empty; the subject stays English', async () => {
   const a = fakeTransport()
   await sendAlert({ kind: 'send', detail: 'x' }, { env, transport: a.transport })
-  assert.ok(!a.sent[0].html.includes('dir="rtl"'))
+  assert.match(a.sent[0].html, /<div dir="rtl"[^>]*>הדוח השבועי של נעלה לא נשלח השבוע\.<\/div>/) // the real Hebrew table
+  const empty = fakeTransport()
+  const emptyHe: Strings = { ...he, L: { ...he.L, email: { body: () => '', headline: { send: '', preflight: '' }, alertSubject: { send: '', preflight: '' } } } }
+  await sendAlert({ kind: 'send', detail: 'x' }, { env, transport: empty.transport, strings: { en, he: emptyHe } })
+  assert.ok(!empty.sent[0].html.includes('dir="rtl"'))
   const b = fakeTransport()
   await sendAlert({ kind: 'send', detail: 'x' }, { env, transport: b.transport, strings: { en, he: filledHe } })
   assert.match(b.sent[0].html, /<div dir="rtl"[^>]*>HE-HEADLINE-SEND/)
@@ -187,8 +195,8 @@ test('alert with an empty alert list is loud (console.error) and returns skipped
 test('subjectPrefix ("[TEST] ") is added to the subject; without it the subject is unchanged', async () => {
   const a = fakeTransport()
   await sendWeeklyReport({ ...input, subjectPrefix: '[TEST] ' }, { env, transport: a.transport })
-  assert.equal(a.sent[0].subject, '[TEST] Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)')
+  assert.equal(a.sent[0].subject, '[TEST] אפליקציית נעלה – דוח שימוש שבועי (10 בדצמבר עד 17 בדצמבר 2026)')
   const b = fakeTransport()
   await sendWeeklyReport(input, { env, transport: b.transport })
-  assert.equal(b.sent[0].subject, 'Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)')
+  assert.equal(b.sent[0].subject, 'אפליקציית נעלה – דוח שימוש שבועי (10 בדצמבר עד 17 בדצמבר 2026)')
 })

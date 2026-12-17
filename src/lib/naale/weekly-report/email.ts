@@ -1,9 +1,9 @@
 import nodemailer from 'nodemailer'
 import type { ReportData } from './compute'
 import { israelDate } from './time'
-import { dateShort, esc, rangeText } from './wording'
+import { esc, rangeText } from './wording'
 import { en } from './strings/en'
-import { he } from './strings/he'
+import { he, emailDates, subjectDates } from './strings/he'
 import type { Strings } from './strings/types'
 
 /**
@@ -66,20 +66,16 @@ function transportFrom(deps: EmailDeps): { mailer: Mailer; from: string } {
   return { mailer, from: `"Naale App" <${env.GMAIL_USER}>` }
 }
 
-/** "Naale App – Weekly Usage Report (10 Dec – 17 Dec 2026)"; both years are shown when the week crosses New Year. */
-export function reportSubject(start: Date, end: Date): string {
-  const a = israelDate(start)
-  const b = israelDate(end)
-  const from = dateShort(en, a) + (a.slice(0, 4) !== b.slice(0, 4) ? ` ${a.slice(0, 4)}` : '')
-  return `Naale App – Weekly Usage Report (${from} – ${dateShort(en, b)} ${b.slice(0, 4)})`
-}
+/** "אפליקציית נעלה – דוח שימוש שבועי (10 בדצמבר עד 17 בדצמבר 2026)": Hebrew, like the body and the PDF (Noam, 17 Dec). */
+export const reportSubject = (start: Date, end: Date): string => `אפליקציית נעלה – דוח שימוש שבועי (${subjectDates(israelDate(start), israelDate(end))})`
 
 /** One PDF, in Hebrew only (Idan and the school, 17 Dec). The English layout is still in the code. */
 export const reportFilename = (weekKey: string) => `naale-weekly-report-${weekKey}-he.pdf`
 
-/** English block, plus a Hebrew block only when the Hebrew text exists (it stays off until Noam approves the words). */
+/** English block, then Hebrew block; an empty text is left out. */
 function blocks(texts: { en: string; he: string }): { text: string; html: string } {
-  const parts: { dir: 'ltr' | 'rtl'; t: string }[] = [{ dir: 'ltr', t: texts.en }]
+  const parts: { dir: 'ltr' | 'rtl'; t: string }[] = []
+  if (texts.en.trim()) parts.push({ dir: 'ltr', t: texts.en })
   if (texts.he.trim()) parts.push({ dir: 'rtl', t: texts.he })
   return {
     text: parts.map(p => p.t).join('\n\n'),
@@ -117,7 +113,9 @@ export async function sendWeeklyReport(input: WeeklySendInput, deps: EmailDeps =
 
   const s = deps.strings ?? { en, he }
   const d = input.report
-  const body = blocks({ en: s.en.L.email.body({ range: rangeText(d, s.en) }), he: s.he.L.email.body({ range: rangeText(d, s.he) }) })
+  // The report email is Hebrew only (Noam, 17 Dec); English only if the Hebrew text is empty. Alerts stay English + Hebrew.
+  const heBody = s.he.L.email.body({ range: emailDates(israelDate(d.windows.thisStart), israelDate(d.asOf)) })
+  const body = blocks({ en: heBody.trim() ? '' : s.en.L.email.body({ range: rangeText(d, s.en) }), he: heBody })
   try {
     const info = await t.mailer.sendMail({
       from: t.from,
