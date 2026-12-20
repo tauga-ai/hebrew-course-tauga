@@ -13,7 +13,7 @@ import { reportWindows, scheduledEnd } from './time'
  * expected failure; the route turns `failed` into an error response.
  */
 
-export type Mode = 'preflight' | 'send' | 'catchup' | 'test'
+export type Mode = 'preflight' | 'send' | 'catchup' | 'manual' | 'test'
 export type RunResult =
   | { status: 'sent' | 'ok' | 'skipped'; mode: Mode; weekKey: string; reason?: string; recipients?: number; ignored?: string[]; pages?: Record<string, number>; timings: Record<string, number> }
   | { status: 'failed'; mode: Mode; weekKey: string; step: string; error: string; timings: Record<string, number> }
@@ -50,7 +50,7 @@ export async function runWeeklyReport(opts: { mode: Mode; testRecipient?: string
   // Every run of a week shares the scheduled 20:00 end, so the pre-flight, the send and a catch-up compute identical numbers.
   const end = mode === 'test' ? deps.now : scheduledEnd(deps.now)
   const weekKey = reportWindows(end).weekKey
-  const kind: RunKind = mode === 'preflight' ? 'preflight' : 'send'
+  const kind: RunKind = mode === 'preflight' ? 'preflight' : mode === 'manual' ? 'manual' : 'send'
   const timings: Record<string, number> = {}
   const timed = async <T>(name: string, f: () => Promise<T> | T): Promise<T> => {
     const t = Date.now()
