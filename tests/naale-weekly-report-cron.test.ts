@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { copyModeForHour, handleCron, modeForHour, type CronDeps } from '@/lib/naale/weekly-report/cron'
+import { copyModeFor, copyModeForHour, handleCron, modeForHour, type CronDeps } from '@/lib/naale/weekly-report/cron'
 import type { Mode, RunResult } from '@/lib/naale/weekly-report/run'
 
 // Israel is UTC+2 on 17 Dec 2026 (winter) and UTC+3 on 2 Jul 2026 (summer). Both are Thursdays.
@@ -141,7 +141,19 @@ test('the route path is the key next.config.ts traces the Chrome files for (else
 test('vercel.json has exactly the four Thursday entries on each of the two cron paths and nothing else', () => {
   const v = JSON.parse(read('vercel.json'))
   const four = (path: string) => ['16', '17', '18', '19'].map(h => ({ path, schedule: `0 ${h} * * 4` }))
-  assert.deepEqual(v, { crons: [...four('/api/naale/cron/weekly-report'), ...four('/api/naale/cron/weekly-report-copy')] })
+  // TEMPORARY: two one-off copy-cron entries for the 20 Dec 2026 daytime test (10:15 and 10:20 UTC). Delete them and this line after the test.
+  const oneOff = ['15', '20'].map(m => ({ path: '/api/naale/cron/weekly-report-copy', schedule: `${m} 10 20 12 *` }))
+  assert.deepEqual(v, { crons: [...four('/api/naale/cron/weekly-report'), ...four('/api/naale/cron/weekly-report-copy'), ...oneOff] })
+})
+
+test('TEMPORARY copy test hour: only a whole hour 0-23 overrides the clock; anything else is ignored; the main cron has no override', () => {
+  const at = (env: Record<string, string>, h: number) => copyModeFor(env)(h)
+  assert.equal(at({}, 11), null) // daytime, no override: nothing
+  assert.equal(at({ NAALE_WEEKLY_REPORT_COPY_TEST_HOUR: '20' }, 11), 'copy') // forced to 20:00
+  assert.equal(at({ NAALE_WEEKLY_REPORT_COPY_TEST_HOUR: '19' }, 20), null) // forced to 19: the copy cron does nothing at 19
+  for (const bad of ['', 'abc', '24', '-1', '20.5']) assert.equal(at({ NAALE_WEEKLY_REPORT_COPY_TEST_HOUR: bad }, 11), null)
+  assert.equal(modeForHour(11), null)
+  assert.doesNotMatch(readFileSync(new URL('../src/app/api/naale/cron/weekly-report/route.ts', import.meta.url), 'utf8'), /TEST_HOUR/)
 })
 
 test('the copy cron: sends at 20:00 and the two catch-ups, no pre-flight, and its route has the same guards and Chrome tracing', async () => {
@@ -154,7 +166,7 @@ test('the copy cron: sends at 20:00 and the two catch-ups, no pre-flight, and it
   assert.deepEqual(pre.runs, [])
   const src = read('src/app/api/naale/cron/weekly-report-copy/route.ts')
   assert.match(src, /export async function GET/)
-  assert.match(src, /modeFor: copyModeForHour/)
+  assert.match(src, /modeFor: copyModeFor\(process\.env\)/)
   assert.match(src, /export const maxDuration = 300/)
   assert.match(read('next.config.ts'), /'\/api\/naale\/cron\/weekly-report-copy':\s*\[/)
 })
