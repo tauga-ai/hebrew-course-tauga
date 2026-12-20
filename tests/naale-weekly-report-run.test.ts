@@ -218,3 +218,25 @@ test('a manual send and the cron send are independent: neither marks or blocks t
   await runWeeklyReport({ mode: 'send' }, h2.deps)
   assert.equal((await runWeeklyReport({ mode: 'manual' }, h2.deps)).status, 'sent')
 })
+
+test('copy mode: its own row and its own recipient list, [COPY] subject prefix, independent of the main send both ways', async () => {
+  const env = { ...ENV_OK, [ENV.copyRecipients]: 'drei@x.com' }
+  const h = harness({ env })
+  assert.equal((await runWeeklyReport({ mode: 'send' }, h.deps)).status, 'sent')
+  assert.equal((await runWeeklyReport({ mode: 'copy' }, h.deps)).status, 'sent') // the main send does not block the copy
+  assert.deepEqual(h.store.rows.map(r => [r.kind, r.status, r.recipients_count]), [['send', 'sent', 2], ['copy', 'sent', 1]])
+  assert.deepEqual((h.sent[1] as { recipients: string[]; subjectPrefix?: string }).recipients, ['drei@x.com'])
+  assert.equal((h.sent[1] as { subjectPrefix?: string }).subjectPrefix, '[COPY] ')
+  assert.equal((h.sent[0] as { subjectPrefix?: string }).subjectPrefix, undefined)
+  assert.equal((await runWeeklyReport({ mode: 'copy' }, h.deps)).status, 'skipped') // a catch-up does not send the copy twice
+  const h2 = harness({ env })
+  await runWeeklyReport({ mode: 'copy' }, h2.deps) // and the copy first does not block the main send
+  assert.equal((await runWeeklyReport({ mode: 'send' }, h2.deps)).status, 'sent')
+})
+
+test('copy mode with no copy list set: built, nothing sent, recorded ok', async () => {
+  const h = harness() // ENV_OK has no copy list
+  const r = await runWeeklyReport({ mode: 'copy' }, h.deps)
+  assert.deepEqual([r.status, (r as { reason?: string }).reason], ['ok', 'no-recipients'])
+  assert.deepEqual((h.sent[0] as { recipients: string[] }).recipients, []) // asked to send to nobody, so nothing goes out
+})

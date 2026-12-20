@@ -5,8 +5,8 @@ import type { ReportDb } from './collect'
  * a run can be skipped, doubled or overlap, so a run must claim its row before it does any work.
  */
 
-/** `manual` is the hand-run script's own row, so it never touches the cron's `send` row (and the cron never blocks it). */
-export type RunKind = 'preflight' | 'send' | 'manual'
+/** `manual` is the hand-run script's own row, `copy` the second cron's: each has its own row, so none of them touches the main cron's `send` row (and none blocks it). */
+export type RunKind = 'preflight' | 'send' | 'manual' | 'copy'
 export type RunStatus = 'sending' | 'sent' | 'ok' | 'failed'
 export interface RunRow {
   week_key: string
@@ -16,6 +16,8 @@ export interface RunRow {
   finished_at: string | null
   recipients_count: number | null
   error: string | null
+  /** The last failure (or dead run) a takeover replaced. Never cleared, so a retry cannot erase what went wrong. */
+  last_error?: string | null
 }
 export type SkipReason = 'already-sent' | 'in-progress' | 'already-ok'
 export type ClaimDecision = 'insert' | 'takeover' | { skip: SkipReason }
@@ -29,6 +31,13 @@ export interface RunStore {
 
 /** A `sending` row older than this is a run that died; it can be taken over (answers §11). */
 export const STALE_MS = 15 * 60 * 1000
+
+/** What a takeover keeps from the row it replaces: its error if it failed, a note if it died mid-run, else whatever it already carried. */
+export function carriedError(old: RunRow): string | null {
+  if (old.status === 'failed') return old.error ?? 'failed (no error text)'
+  if (old.status === 'sending') return `a run started ${old.started_at} never finished`
+  return old.last_error ?? null
+}
 
 /** Pure: the whole lock policy in one place. */
 export function decideClaim(existing: RunRow | null, kind: RunKind, now: Date): ClaimDecision {
@@ -52,7 +61,7 @@ export function memoryStore(): RunStore & { rows: RunRow[] } {
       const d = decideClaim(existing, k, now)
       if (typeof d === 'object') return { claimed: false, reason: d.skip }
       if (d === 'insert') rows.push({ week_key: w, kind: k, status: 'sending', started_at: now.toISOString(), finished_at: null, recipients_count: null, error: null })
-      else Object.assign(existing!, { status: 'sending', started_at: now.toISOString(), finished_at: null, recipients_count: null, error: null })
+      else Object.assign(existing!, { last_error: carriedError(existing!), status: 'sending', started_at: now.toISOString(), finished_at: null, recipients_count: null, error: null })
       return { claimed: true }
     },
     async finish(w, k, patch, now) {
@@ -79,7 +88,7 @@ export function supabaseStore(db: ReportDb): RunStore {
 
       const { data: won, error: updateError } = await db
         .from(TABLE)
-        .update({ status: 'sending', started_at: now.toISOString(), finished_at: null, recipients_count: null, error: null })
+        .update({ last_error: carriedError(seen as RunRow), status: 'sending', started_at: now.toISOString(), finished_at: null, recipients_count: null, error: null })
         .eq('week_key', w).eq('kind', k).eq('status', seen.status).eq('started_at', seen.started_at)
         .select()
       if (updateError) throw new Error(`run table: takeover failed — ${updateError.message}`)

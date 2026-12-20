@@ -7,6 +7,8 @@ export interface CronDeps {
   now: () => Date
   env: Record<string, string | undefined>
   run: typeof runWeeklyReport
+  /** Hour → mode. Defaults to the main cron's; the copy cron passes its own. */
+  modeFor?: (hour: number) => Mode | null
 }
 
 /**
@@ -20,13 +22,18 @@ export function modeForHour(h: number): Mode | null {
   return null
 }
 
+/** The second cron (a copy to the team): same window, but it only sends (20:00 and the two catch-ups), no pre-flight; its own run row and recipient list. */
+export function copyModeForHour(h: number): Mode | null {
+  return h === 20 || h === 21 || h === 22 ? 'copy' : null
+}
+
 /** The cron entry point (weekly-report R1-R3, R29). Duplicates, overlaps and "already sent" are the runner's lock, not this. */
 export async function handleCron(req: Request, d: CronDeps): Promise<Response> {
   const denied = requireCronSecret(req, d.env)
   if (denied) return denied
 
   const hour = israelHour(d.now())
-  const mode = modeForHour(hour)
+  const mode = (d.modeFor ?? modeForHour)(hour)
   if (!mode) return NextResponse.json({ ok: true, skipped: true, hour })
 
   try {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { decideClaim, memoryStore, supabaseStore, STALE_MS, type RunRow } from '@/lib/naale/weekly-report/run-store'
+import { carriedError, decideClaim, memoryStore, supabaseStore, STALE_MS, type RunRow } from '@/lib/naale/weekly-report/run-store'
 
 const NOW = new Date('2026-12-17T18:00:00Z')
 const ago = (min: number) => new Date(NOW.getTime() - min * 60_000).toISOString()
@@ -131,4 +131,27 @@ test('supabaseStore: losing the takeover race (the update touches no row) means 
 test('supabaseStore: any other database error throws (the runner turns it into a failed run)', async () => {
   const f = fakeDb(null, { insertError: { code: '42501', message: 'permission denied' } })
   await assert.rejects(supabaseStore(f.db).claim('2026-12-17', 'send', NOW), /permission denied/)
+})
+
+test('a takeover keeps what it replaces in last_error and a later success does not erase it (the 18 Dec failure left no trace)', async () => {
+  const s = memoryStore()
+  await s.claim('2026-12-17', 'send', NOW)
+  await s.finish('2026-12-17', 'send', { status: 'failed', error: 'PdfError(timeout)' }, NOW)
+  await s.claim('2026-12-17', 'send', new Date(NOW.getTime() + 3600e3))
+  assert.deepEqual([s.rows[0].error, s.rows[0].last_error], [null, 'PdfError(timeout)'])
+  await s.finish('2026-12-17', 'send', { status: 'sent', recipients_count: 1 }, NOW)
+  assert.equal(s.rows[0].last_error, 'PdfError(timeout)')
+})
+
+test('carriedError: failed keeps its error, a dead sending row says so, anything else keeps what it already had', () => {
+  assert.equal(carriedError(row({ status: 'failed', error: 'boom' })), 'boom')
+  assert.match(carriedError(row({ status: 'sending', started_at: ago(30) }))!, /never finished/)
+  assert.equal(carriedError(row({ status: 'ok', last_error: 'old' })), 'old')
+  assert.equal(carriedError(row({ status: 'ok' })), null)
+})
+
+test('supabaseStore: the takeover update writes last_error', async () => {
+  const f = fakeDb(row({ status: 'failed', error: 'boom' }))
+  await supabaseStore(f.db).claim('2026-12-17', 'send', NOW)
+  assert.equal(f.row!.last_error, 'boom')
 })
