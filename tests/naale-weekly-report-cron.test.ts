@@ -138,11 +138,11 @@ test('the route path is the key next.config.ts traces the Chrome files for (else
   assert.ok(readFileSync(new URL('../src/app/api/naale/cron/weekly-report/route.ts', import.meta.url)).length > 0)
 })
 
-test('vercel.json: the four Thursday entries on the main cron, plus ONE temporary daily entry on the copy cron (10:45 UTC = 6:45 PM PH) (no hour gate while testing)', () => {
+test('vercel.json: the four Thursday entries on the main cron, plus ONE temporary daily entry on the copy cron (07:00 UTC = 3 PM PH) (no hour gate while testing)', () => {
   const v = JSON.parse(read('vercel.json'))
   const four = (path: string) => ['16', '17', '18', '19'].map(h => ({ path, schedule: `0 ${h} * * 4` }))
   // TEMPORARY: when the copy cron's hour gate and its four Thursday entries come back, change this to four('/api/naale/cron/weekly-report-copy').
-  assert.deepEqual(v, { crons: [...four('/api/naale/cron/weekly-report'), { path: '/api/naale/cron/weekly-report-copy', schedule: '45 10 * * *' }] })
+  assert.deepEqual(v, { crons: [...four('/api/naale/cron/weekly-report'), { path: '/api/naale/cron/weekly-report-copy', schedule: '0 7 * * *' }] })
 })
 
 test('the copy cron (TEMPORARY, no hour gate): any hour runs it, and its route has the same guards and Chrome tracing', async () => {
