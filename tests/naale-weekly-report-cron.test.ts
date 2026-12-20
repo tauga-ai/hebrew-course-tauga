@@ -141,8 +141,8 @@ test('the route path is the key next.config.ts traces the Chrome files for (else
 test('vercel.json has exactly the four Thursday entries on each of the two cron paths and nothing else', () => {
   const v = JSON.parse(read('vercel.json'))
   const four = (path: string) => ['16', '17', '18', '19'].map(h => ({ path, schedule: `0 ${h} * * 4` }))
-  // TEMPORARY: two one-off copy-cron entries for the 20 Dec 2026 daytime test (10:15 and 10:20 UTC). Delete them and this line after the test.
-  const oneOff = ['15', '20'].map(m => ({ path: '/api/naale/cron/weekly-report-copy', schedule: `${m} 10 20 12 *` }))
+  // TEMPORARY: one-off copy-cron entries for the 20 Dec 2026 daytime test (09:30, 09:35, then 10:15 and 10:20 UTC as a fallback). Delete them and this line after the test.
+  const oneOff = ['30 9', '35 9', '15 10', '20 10'].map(t => ({ path: '/api/naale/cron/weekly-report-copy', schedule: `${t} 20 12 *` }))
   assert.deepEqual(v, { crons: [...four('/api/naale/cron/weekly-report'), ...four('/api/naale/cron/weekly-report-copy'), ...oneOff] })
 })
 
