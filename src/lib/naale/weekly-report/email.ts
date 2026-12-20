@@ -14,6 +14,7 @@ import type { Strings } from './strings/types'
 
 export const ENV = {
   recipients: 'NAALE_WEEKLY_REPORT_EMAILS', // separate from NAALE_REPORT_NOTIFY_EMAILS (the question-report list)
+  copyRecipients: 'NAALE_WEEKLY_REPORT_COPY_EMAILS', // the second cron's own list: a copy of the report for the team
   alerts: 'NAALE_WEEKLY_REPORT_ALERT_EMAILS',
 } as const
 
