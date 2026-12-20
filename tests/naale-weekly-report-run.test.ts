@@ -240,3 +240,15 @@ test('copy mode with no copy list set: built, nothing sent, recorded ok', async 
   assert.deepEqual([r.status, (r as { reason?: string }).reason], ['ok', 'no-recipients'])
   assert.deepEqual((h.sent[0] as { recipients: string[] }).recipients, []) // asked to send to nobody, so nothing goes out
 })
+
+test('copy mode (TEMPORARY): the window ends at the real run time, the 7 days before it; send and the other modes keep the scheduled 20:00 end', async () => {
+  const env = { ...ENV_OK, [ENV.copyRecipients]: 'drei@x.com' }
+  const at = new Date('2026-12-21T07:00:10Z') // 3 PM PH, 09:00 Israel
+  const h = harness({ env, now: at })
+  const r = await runWeeklyReport({ mode: 'copy' }, h.deps)
+  assert.deepEqual([r.status, r.weekKey], ['sent', '2026-12-21'])
+  assert.equal(h.ends[0], at.toISOString())
+  const h2 = harness({ env, now: AT.send })
+  await runWeeklyReport({ mode: 'send' }, h2.deps)
+  assert.equal(h2.ends[0], '2026-12-17T18:00:00.000Z') // unchanged: Thursday 20:00 Israel
+})

@@ -48,7 +48,8 @@ export async function runWeeklyReport(opts: { mode: Mode; testRecipient?: string
   const { mode } = opts
   if (mode === 'test' && !opts.testRecipient) throw new Error('test mode needs a recipient address')
   // Every run of a week shares the scheduled 20:00 end, so the pre-flight, the send and a catch-up compute identical numbers.
-  const end = mode === 'test' ? deps.now : scheduledEnd(deps.now)
+  // ponytail: the TEMPORARY ungated copy cron also ends its window at the real run time (the 7 days before it fires); drop `|| mode === 'copy'` when the gate comes back so the copy matches the main report.
+  const end = mode === 'test' || mode === 'copy' ? deps.now : scheduledEnd(deps.now)
   const weekKey = reportWindows(end).weekKey
   const kind: RunKind = mode === 'preflight' ? 'preflight' : mode === 'manual' || mode === 'copy' ? mode : 'send'
   const timings: Record<string, number> = {}
