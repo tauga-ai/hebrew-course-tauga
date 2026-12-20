@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { copyModeFor, copyModeForHour, handleCron, modeForHour, type CronDeps } from '@/lib/naale/weekly-report/cron'
+import { copyModeForHour, handleCron, modeForHour, type CronDeps } from '@/lib/naale/weekly-report/cron'
 import type { Mode, RunResult } from '@/lib/naale/weekly-report/run'
 
 // Israel is UTC+2 on 17 Dec 2026 (winter) and UTC+3 on 2 Jul 2026 (summer). Both are Thursdays.
@@ -138,35 +138,22 @@ test('the route path is the key next.config.ts traces the Chrome files for (else
   assert.ok(readFileSync(new URL('../src/app/api/naale/cron/weekly-report/route.ts', import.meta.url)).length > 0)
 })
 
-test('vercel.json has exactly the four Thursday entries on each of the two cron paths and nothing else', () => {
+test('vercel.json: the four Thursday entries on the main cron, plus ONE temporary daily entry on the copy cron (10:45 UTC = 6:45 PM PH) (no hour gate while testing)', () => {
   const v = JSON.parse(read('vercel.json'))
   const four = (path: string) => ['16', '17', '18', '19'].map(h => ({ path, schedule: `0 ${h} * * 4` }))
-  // TEMPORARY: one-off copy-cron entries for the 20 Dec 2026 daytime test (09:30, 09:35, then 10:15 and 10:20 UTC as a fallback). Delete them and this line after the test.
-  const oneOff = ['30 9', '35 9', '15 10', '20 10'].map(t => ({ path: '/api/naale/cron/weekly-report-copy', schedule: `${t} 20 12 *` }))
-  assert.deepEqual(v, { crons: [...four('/api/naale/cron/weekly-report'), ...four('/api/naale/cron/weekly-report-copy'), ...oneOff] })
+  // TEMPORARY: when the copy cron's hour gate and its four Thursday entries come back, change this to four('/api/naale/cron/weekly-report-copy').
+  assert.deepEqual(v, { crons: [...four('/api/naale/cron/weekly-report'), { path: '/api/naale/cron/weekly-report-copy', schedule: '45 10 * * *' }] })
 })
 
-test('TEMPORARY copy test hour: only a whole hour 0-23 overrides the clock; anything else is ignored; the main cron has no override', () => {
-  const at = (env: Record<string, string>, h: number) => copyModeFor(env)(h)
-  assert.equal(at({}, 11), null) // daytime, no override: nothing
-  assert.equal(at({ NAALE_WEEKLY_REPORT_COPY_TEST_HOUR: '20' }, 11), 'copy') // forced to 20:00
-  assert.equal(at({ NAALE_WEEKLY_REPORT_COPY_TEST_HOUR: '19' }, 20), null) // forced to 19: the copy cron does nothing at 19
-  for (const bad of ['', 'abc', '24', '-1', '20.5']) assert.equal(at({ NAALE_WEEKLY_REPORT_COPY_TEST_HOUR: bad }, 11), null)
-  assert.equal(modeForHour(11), null)
-  assert.doesNotMatch(readFileSync(new URL('../src/app/api/naale/cron/weekly-report/route.ts', import.meta.url), 'utf8'), /TEST_HOUR/)
-})
-
-test('the copy cron: sends at 20:00 and the two catch-ups, no pre-flight, and its route has the same guards and Chrome tracing', async () => {
-  assert.deepEqual([18, 19, 20, 21, 22, 23].map(copyModeForHour), [null, null, 'copy', 'copy', 'copy', null])
-  const { d, runs } = setup(winter(18), { modeFor: copyModeForHour }) // 20:00 Israel
+test('the copy cron (TEMPORARY, no hour gate): any hour runs it, and its route has the same guards and Chrome tracing', async () => {
+  for (const h of [0, 11, 18, 20, 23]) assert.equal(copyModeForHour(h), 'copy')
+  const { d, runs } = setup(winter(9), { modeFor: copyModeForHour }) // 11:00 Israel, daytime
   assert.equal((await handleCron(req(), d)).status, 200)
   assert.deepEqual(runs, [{ mode: 'copy' }])
-  const pre = setup(winter(17), { modeFor: copyModeForHour }) // 19:00 Israel: the main cron's pre-flight hour, nothing for the copy
-  assert.equal((await json(await handleCron(req(), pre.d))).skipped, true)
-  assert.deepEqual(pre.runs, [])
   const src = read('src/app/api/naale/cron/weekly-report-copy/route.ts')
   assert.match(src, /export async function GET/)
-  assert.match(src, /modeFor: copyModeFor\(process\.env\)/)
+  assert.match(src, /modeFor: copyModeForHour/)
   assert.match(src, /export const maxDuration = 300/)
   assert.match(read('next.config.ts'), /'\/api\/naale\/cron\/weekly-report-copy':\s*\[/)
+  assert.equal(modeForHour(11), null) // the MAIN cron keeps its gate
 })
