@@ -5,7 +5,8 @@ import type { ReportDb } from './collect'
  * a run can be skipped, doubled or overlap, so a run must claim its row before it does any work.
  */
 
-export type RunKind = 'preflight' | 'send'
+/** `manual` is the hand-run script's own row, so it never touches the cron's `send` row (and the cron never blocks it). */
+export type RunKind = 'preflight' | 'send' | 'manual'
 export type RunStatus = 'sending' | 'sent' | 'ok' | 'failed'
 export interface RunRow {
   week_key: string
@@ -32,7 +33,7 @@ export const STALE_MS = 15 * 60 * 1000
 /** Pure: the whole lock policy in one place. */
 export function decideClaim(existing: RunRow | null, kind: RunKind, now: Date): ClaimDecision {
   if (!existing) return 'insert'
-  if (existing.status === 'sent') return kind === 'send' ? { skip: 'already-sent' } : 'takeover'
+  if (existing.status === 'sent') return kind === 'preflight' ? 'takeover' : { skip: 'already-sent' }
   if (existing.status === 'sending') return now.getTime() - new Date(existing.started_at).getTime() < STALE_MS ? { skip: 'in-progress' } : 'takeover'
   if (existing.status === 'ok') return kind === 'preflight' ? { skip: 'already-ok' } : 'takeover' // a send that was only built (no recipients) can still go out later
   return 'takeover' // failed

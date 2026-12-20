@@ -205,3 +205,16 @@ test('a PDF with no pages fails the run before anything is sent', async () => {
   assert.deepEqual([r.status, (r as { step?: string }).step], ['failed', 'print'])
   assert.equal(h.sent.length, 0)
 })
+
+test('a manual send and the cron send are independent: neither marks or blocks the other', async () => {
+  const h = harness()
+  assert.equal((await runWeeklyReport({ mode: 'manual' }, h.deps)).status, 'sent')
+  assert.equal((await runWeeklyReport({ mode: 'send' }, h.deps)).status, 'sent') // cron still sends after a manual send
+  assert.deepEqual(h.store.rows.map(r => [r.kind, r.status]), [['manual', 'sent'], ['send', 'sent']])
+  assert.equal(h.sent.length, 2)
+  const again = await runWeeklyReport({ mode: 'manual' }, h.deps) // but a manual send still can't double itself
+  assert.deepEqual([again.status, (again as { reason?: string }).reason], ['skipped', 'already-sent'])
+  const h2 = harness() // and a cron send that came first does not block a manual one
+  await runWeeklyReport({ mode: 'send' }, h2.deps)
+  assert.equal((await runWeeklyReport({ mode: 'manual' }, h2.deps)).status, 'sent')
+})
