@@ -12,11 +12,12 @@
  *         Refuses to overwrite an existing file.
  * --send  the REAL send of that Thursday's report (no [TEST]) to the addresses you list, or, if you list none, to the cron's list
  *         (NAALE_WEEKLY_REPORT_EMAILS in .env.local), as the cron's send step would:
- *         same 20:00 Israel window, and it records the week in the run table. If that week was already sent (by the cron or
- *         by an earlier manual send) it sends nothing, so it can never double-send. Without --yes it only shows what it would do.
+ *         same 20:00 Israel window. It records the week in its own `manual` row of the run table, independent of the cron's:
+ *         a manual send never stops the cron from sending that week, and the cron never stops a manual send. It only refuses
+ *         to send the same week by hand twice. Without --yes it only shows what it would do.
  *         By default the date must be a Thursday whose 20:00 Israel time has passed (run it any time after, e.g. next Sunday for
  *         last Thursday). --force skips both checks, for when you must send whatever the circumstances; sending before 20:00
- *         covers the week only up to now and still records that week as sent, so the cron's own send will then skip it.
+ *         covers the week only up to now.
  */
 import { existsSync, writeFileSync } from 'node:fs'
 import { createServiceClient } from '@/lib/supabase/service'
@@ -66,13 +67,13 @@ async function main() {
     if (!force && notThursday) throw new Error(`${day} is not a Thursday (add --force to send it anyway)`)
     if (!force && early) throw new Error(`20:00 Israel on ${day} has not happened yet (add --force to send it anyway)`)
     if (early && israelDate(new Date()) !== day) throw new Error(`${day} is in the future`)
-    if (force && (early || notThursday)) console.log(`WARNING: --force. ${early ? 'The 20:00 Israel end has not passed, so the report covers the week only up to now. ' : ''}${notThursday ? `${day} is not a Thursday. ` : ''}It is still recorded as that week's send.`)
+    if (force && (early || notThursday)) console.log(`WARNING: --force. ${early ? 'The 20:00 Israel end has not passed, so the report covers the week only up to now. ' : ''}${notThursday ? `${day} is not a Thursday. ` : ''}`)
     console.log(`REAL send of the report for the week ending ${end.toISOString()} to ${to.length} address(es): ${to.join(', ')}`)
     if (!yes) return console.log('Not sent. Add --yes to send it.')
     // `now` just after that Thursday's 20:00 makes the runner use the same window and week key the cron would.
     const deps = realDeps(early ? new Date() : new Date(end.getTime() + 30 * 60 * 1000))
     deps.env = { ...process.env, NAALE_WEEKLY_REPORT_EMAILS: to.join(',') }
-    const r = await runWeeklyReport({ mode: 'send' }, deps)
+    const r = await runWeeklyReport({ mode: 'manual' }, deps)
     if (r.status === 'failed') throw new Error(`failed at ${r.step}: ${r.error}`)
     console.log(r.status === 'skipped' ? `Nothing sent: ${r.reason}` : `${r.status}, recipients ${r.recipients ?? 0}, week ${r.weekKey}`)
     return
