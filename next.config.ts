@@ -6,7 +6,6 @@ const nextConfig: NextConfig = {
   // Keys are the routes that print the weekly-report PDFs (weekly-report tickets report-cron and report-admin-test).
   outputFileTracingIncludes: {
     '/api/naale/cron/weekly-report': ['./node_modules/@sparticuz/chromium/bin/**/*'],
-    '/api/naale/cron/weekly-report-copy': ['./node_modules/@sparticuz/chromium/bin/**/*'],
     '/api/naale/admin/weekly-report/test': ['./node_modules/@sparticuz/chromium/bin/**/*'],
   },
 };
