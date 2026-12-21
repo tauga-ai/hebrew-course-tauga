@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { copyModeForHour, handleCron, modeForHour, type CronDeps } from '@/lib/naale/weekly-report/cron'
+import { handleCron, modeForHour, type CronDeps } from '@/lib/naale/weekly-report/cron'
 import type { Mode, RunResult } from '@/lib/naale/weekly-report/run'
 
 // Israel is UTC+2 on 17 Dec 2026 (winter) and UTC+3 on 2 Jul 2026 (summer). Both are Thursdays.
@@ -138,22 +138,7 @@ test('the route path is the key next.config.ts traces the Chrome files for (else
   assert.ok(readFileSync(new URL('../src/app/api/naale/cron/weekly-report/route.ts', import.meta.url)).length > 0)
 })
 
-test('vercel.json: the four Thursday entries on the main cron, plus ONE temporary daily entry on the copy cron (07:00 UTC = 3 PM PH) (no hour gate while testing)', () => {
+test('vercel.json has exactly the four Thursday entries on the weekly-report cron and nothing else', () => {
   const v = JSON.parse(read('vercel.json'))
-  const four = (path: string) => ['16', '17', '18', '19'].map(h => ({ path, schedule: `0 ${h} * * 4` }))
-  // TEMPORARY: when the copy cron's hour gate and its four Thursday entries come back, change this to four('/api/naale/cron/weekly-report-copy').
-  assert.deepEqual(v, { crons: [...four('/api/naale/cron/weekly-report'), { path: '/api/naale/cron/weekly-report-copy', schedule: '0 7 * * *' }] })
-})
-
-test('the copy cron (TEMPORARY, no hour gate): any hour runs it, and its route has the same guards and Chrome tracing', async () => {
-  for (const h of [0, 11, 18, 20, 23]) assert.equal(copyModeForHour(h), 'copy')
-  const { d, runs } = setup(winter(9), { modeFor: copyModeForHour }) // 11:00 Israel, daytime
-  assert.equal((await handleCron(req(), d)).status, 200)
-  assert.deepEqual(runs, [{ mode: 'copy' }])
-  const src = read('src/app/api/naale/cron/weekly-report-copy/route.ts')
-  assert.match(src, /export async function GET/)
-  assert.match(src, /modeFor: copyModeForHour/)
-  assert.match(src, /export const maxDuration = 300/)
-  assert.match(read('next.config.ts'), /'\/api\/naale\/cron\/weekly-report-copy':\s*\[/)
-  assert.equal(modeForHour(11), null) // the MAIN cron keeps its gate
+  assert.deepEqual(v, { crons: ['16', '17', '18', '19'].map(h => ({ path: '/api/naale/cron/weekly-report', schedule: `0 ${h} * * 4` })) })
 })

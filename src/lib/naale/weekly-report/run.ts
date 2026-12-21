@@ -13,7 +13,7 @@ import { reportWindows, scheduledEnd } from './time'
  * expected failure; the route turns `failed` into an error response.
  */
 
-export type Mode = 'preflight' | 'send' | 'catchup' | 'manual' | 'copy' | 'test'
+export type Mode = 'preflight' | 'send' | 'catchup' | 'manual' | 'test'
 export type RunResult =
   | { status: 'sent' | 'ok' | 'skipped'; mode: Mode; weekKey: string; reason?: string; recipients?: number; ignored?: string[]; pages?: Record<string, number>; timings: Record<string, number> }
   | { status: 'failed'; mode: Mode; weekKey: string; step: string; error: string; timings: Record<string, number> }
@@ -48,10 +48,9 @@ export async function runWeeklyReport(opts: { mode: Mode; testRecipient?: string
   const { mode } = opts
   if (mode === 'test' && !opts.testRecipient) throw new Error('test mode needs a recipient address')
   // Every run of a week shares the scheduled 20:00 end, so the pre-flight, the send and a catch-up compute identical numbers.
-  // ponytail: the TEMPORARY ungated copy cron also ends its window at the real run time (the 7 days before it fires); drop `|| mode === 'copy'` when the gate comes back so the copy matches the main report.
-  const end = mode === 'test' || mode === 'copy' ? deps.now : scheduledEnd(deps.now)
+  const end = mode === 'test' ? deps.now : scheduledEnd(deps.now)
   const weekKey = reportWindows(end).weekKey
-  const kind: RunKind = mode === 'preflight' ? 'preflight' : mode === 'manual' || mode === 'copy' ? mode : 'send'
+  const kind: RunKind = mode === 'preflight' ? 'preflight' : mode === 'manual' ? mode : 'send'
   const timings: Record<string, number> = {}
   const timed = async <T>(name: string, f: () => Promise<T> | T): Promise<T> => {
     const t = Date.now()
@@ -89,15 +88,14 @@ export async function runWeeklyReport(opts: { mode: Mode; testRecipient?: string
     }
 
     step = 'send'
-    const listVar = mode === 'copy' ? ENV.copyRecipients : ENV.recipients
-    const recipients = mode === 'test' ? [opts.testRecipient!] : (deps.env[listVar] ?? '').split(/[,;\s]+/).filter(Boolean)
+    const recipients = mode === 'test' ? [opts.testRecipient!] : (deps.env[ENV.recipients] ?? '').split(/[,;\s]+/).filter(Boolean)
     const sent = await timed('sendMs', () => deps.send(
-      { pdf: printed.pdfs.he, recipients, report, subjectPrefix: mode === 'test' ? '[TEST] ' : mode === 'copy' ? '[COPY] ' : undefined },
+      { pdf: printed.pdfs.he, recipients, report, subjectPrefix: mode === 'test' ? '[TEST] ' : undefined },
       { env: deps.env },
     ))
 
     // An empty list on a real run is a failure, not a quiet "ok": it records `failed` and alerts, so a missing env var cannot hide (it hid on 18 and 20 Dec).
-    if (sent.status === 'skipped') throw new Error(`no recipients: ${listVar} is empty or not set in this environment, so nothing was sent`)
+    if (sent.status === 'skipped') throw new Error(`no recipients: ${ENV.recipients} is empty or not set in this environment, so nothing was sent`)
 
     if (mode === 'test') return { status: 'sent', mode, weekKey, recipients: sent.recipients, ignored: sent.ignored, pages: printed.pages, timings }
 
