@@ -15,10 +15,6 @@
     {
       "path": "/api/naale/cron/weekly-report",
       "schedule": "0 19 * * 4"
-    },
-    {
-      "path": "/api/naale/cron/weekly-report-copy",
-      "schedule": "0 7 * * *"
     }
   ]
 }
