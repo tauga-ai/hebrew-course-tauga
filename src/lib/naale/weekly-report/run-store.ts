@@ -44,7 +44,7 @@ export function decideClaim(existing: RunRow | null, kind: RunKind, now: Date): 
   if (!existing) return 'insert'
   if (existing.status === 'sent') return kind === 'preflight' ? 'takeover' : { skip: 'already-sent' }
   if (existing.status === 'sending') return now.getTime() - new Date(existing.started_at).getTime() < STALE_MS ? { skip: 'in-progress' } : 'takeover'
-  if (existing.status === 'ok') return kind === 'preflight' ? { skip: 'already-ok' } : 'takeover' // a send that was only built (no recipients) can still go out later
+  if (existing.status === 'ok') return kind === 'preflight' ? { skip: 'already-ok' } : 'takeover' // the pre-flight's ok row: the send takes it over
   return 'takeover' // failed
 }
 

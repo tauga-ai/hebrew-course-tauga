@@ -96,11 +96,8 @@ export async function runWeeklyReport(opts: { mode: Mode; testRecipient?: string
       { env: deps.env },
     ))
 
-    if (sent.status === 'skipped') {
-      await deps.store.finish(weekKey, kind, { status: 'ok' }, new Date())
-      deps.log(`${tag} ok (built, no recipients configured, nothing sent)`)
-      return { status: 'ok', mode, weekKey, reason: 'no-recipients', pages: printed.pages, timings }
-    }
+    // An empty list on a real run is a failure, not a quiet "ok": it records `failed` and alerts, so a missing env var cannot hide (it hid on 18 and 20 Dec).
+    if (sent.status === 'skipped') throw new Error(`no recipients: ${listVar} is empty or not set in this environment, so nothing was sent`)
 
     if (mode === 'test') return { status: 'sent', mode, weekKey, recipients: sent.recipients, ignored: sent.ignored, pages: printed.pages, timings }
 

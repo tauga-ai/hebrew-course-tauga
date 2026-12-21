@@ -145,13 +145,13 @@ test('a zero-activity week still sends', async () => {
   assert.equal(h.sent.length, 1)
 })
 
-test('no recipients: everything is built, nothing is sent, recorded ok (not sent), no alert', async () => {
+test('no recipients: nothing is sent, the run is recorded failed and an alert goes out (no silent ok)', async () => {
   const h = harness({ env: { [ENV.alerts]: 'drei@x.com' } })
   const r = await runWeeklyReport({ mode: 'send' }, h.deps)
-  assert.deepEqual([r.status, (r as { reason?: string }).reason], ['ok', 'no-recipients'])
-  assert.deepEqual(h.calls, ['collect', 'compute', 'print', 'send'])
-  assert.deepEqual([h.store.rows[0].status, h.alerts.length], ['ok', 0])
-  // go-live later the same evening: the catch-up can still send
+  assert.deepEqual([r.status, (r as { step?: string }).step], ['failed', 'send'])
+  assert.match((r as { error: string }).error, /NAALE_WEEKLY_REPORT_EMAILS/)
+  assert.deepEqual([h.store.rows[0].status, h.alerts.length], ['failed', 1])
+  // the list is fixed later the same evening: the catch-up takes the failed row over and sends
   const later = { ...h.deps, env: ENV_OK, now: AT.catchup }
   assert.equal((await runWeeklyReport({ mode: 'catchup' }, later)).status, 'sent')
 })
@@ -234,11 +234,12 @@ test('copy mode: its own row and its own recipient list, [COPY] subject prefix, 
   assert.equal((await runWeeklyReport({ mode: 'send' }, h2.deps)).status, 'sent')
 })
 
-test('copy mode with no copy list set: built, nothing sent, recorded ok', async () => {
+test('copy mode with no copy list set: failed and alerted, not a silent ok', async () => {
   const h = harness() // ENV_OK has no copy list
   const r = await runWeeklyReport({ mode: 'copy' }, h.deps)
-  assert.deepEqual([r.status, (r as { reason?: string }).reason], ['ok', 'no-recipients'])
-  assert.deepEqual((h.sent[0] as { recipients: string[] }).recipients, []) // asked to send to nobody, so nothing goes out
+  assert.deepEqual([r.status, (r as { step?: string }).step], ['failed', 'send'])
+  assert.match((r as { error: string }).error, /NAALE_WEEKLY_REPORT_COPY_EMAILS/)
+  assert.equal(h.alerts.length, 1)
 })
 
 test('copy mode (TEMPORARY): the window ends at the real run time, the 7 days before it; send and the other modes keep the scheduled 20:00 end', async () => {
